@@ -584,60 +584,119 @@ function App() {
 								onChangeSamName={setSamName}
 							/>
 						) : (
-							<div className="flex-1 min-h-0 flex flex-col">
-								{messages.length === 0 ? (
-									<div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-6 py-8 text-center gap-8">
-										<div className="space-y-3">
-											<h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-slate-100">
-												{displayName ? `Welcome, ${displayName}` : 'Welcome'}
-											</h1>
-											<p className="text-xl sm:text-2xl text-gray-600 dark:text-slate-300">How was your day?</p>
-										</div>
-										<InitialMood onSelectMood={handleMoodSelect} />
-									</div>
-								) : (
-									<ChatThread 
-										messages={messages} 
-										isTyping={isTyping} 
-										onBranch={handleBranch}
-										canBranch={!isTyping}
-										samPFP={samPFP}
-										userPFP={userPFP}
-										samName={samName}
-										username={username}
+							<div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-[#f3ebd8] dark:bg-slate-950 px-4 py-6 sm:px-8 sm:py-8">
+								<div className="relative mx-auto flex h-full min-h-0 max-w-4xl flex-col">
+									{/* Stacked back sheet */}
+									<div
+										aria-hidden="true"
+										className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-2xs border border-[#d6c8b0] dark:border-slate-800 bg-[#efe5d0] dark:bg-slate-900/70"
 									/>
-								)}
 
-								{/* message box */}
-								<div className="shrink-0 px-4 sm:px-6 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] max-w-4xl w-full mx-auto">
-									{listening && (
-										<p role="status" className="px-3 pb-2 text-sm text-red-600 dark:text-red-400">
-											Listening... tap the microphone when you're done.
-										</p>
-									)}
-									<Input
-										value={inputVal}
-										onChange={(e) => {
-											if (listening) SpeechRecognition.stopListening();
-											setInputVal(e.target.value);
-										}}
-										onSubmit={handleSubmit}
-										disabled={false}
-										submitDisabled={isTyping}
-										placeholder={messages.length === 0 ? "Type in your message..." : "Type your message..."}
+									<section
+										aria-label="Letter conversation"
+										className="relative flex flex-1 h-full min-h-0 flex-col justify-between overflow-hidden rounded-2xs border border-[#d6c8b0] dark:border-slate-800 bg-[#fcf9f2] dark:bg-slate-900 shadow-[0_12px_30px_rgba(43,33,24,0.1)]"
 									>
-										{browserSupportsSpeechRecognition && (
-											<IconButton
-												label={listening ? 'Stop voice input' : 'Speak to type'}
-												onClick={handleToggleMic}
-												disabled={isTyping}
-												tone={listening ? 'active' : 'default'}
-												className={listening ? 'animate-pulse motion-reduce:animate-none' : ''}
+										{/* Letter Header + Corner Stamp */}
+										<header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#dfd2bc] dark:border-slate-800 px-6 pt-6 pb-5 sm:px-8">
+											<div>
+												<p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c6d5d] dark:text-slate-400">
+													FROM {samName.toUpperCase()}
+												</p>
+												<h1 className="mt-1 font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#231a12] dark:text-slate-100">
+													TO {username.toUpperCase()}
+												</h1>
+											</div>
+
+											{/* Corner Postage Stamp */}
+											<div
+												aria-hidden="true"
+												className="flex h-20 w-20 shrink-0 rotate-2 items-center justify-center rounded-2xs border border-[#8fa38c] dark:border-emerald-800 bg-[#f3f6f1] dark:bg-slate-800 p-0.75 text-[#465a45] dark:text-emerald-300 shadow-2xs"
 											>
-												<MicIcon />
-											</IconButton>
+												<div className="flex h-full w-full items-center justify-center border border-dashed border-[#6d826b]/70">
+													{samPFP ? (
+														<img src={samPFP} alt="" className="h-full w-full object-cover" />
+													) : (
+														<svg
+															viewBox="0 0 24 24"
+															fill="none"
+															stroke="currentColor"
+															strokeWidth="1.75"
+															className="h-5 w-5"
+														>
+															<path d="M6 18C6 11 11 6 18 6c0 7-5 12-12 12Z" />
+															<path d="M6 18l6-6" />
+														</svg>
+													)}
+												</div>
+											</div>
+										</header>
+
+										{/* Messages or Initial Mood */}
+										{messages.length === 0 ? (
+											<div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-6 px-6 py-8 text-center">
+												<div className="space-y-2">
+													<h2 className="font-serif text-2xl sm:text-3xl text-[#231a12] dark:text-slate-100">
+														{displayName ? `Welcome, ${displayName}` : `Whenever you're ready, ${username || 'friend'}.`}
+													</h2>
+													<p className="font-serif text-lg sm:text-xl text-[#6e5f50] dark:text-slate-300">
+														How was your day?
+													</p>
+												</div>
+												<InitialMood onSelectMood={handleMoodSelect} />
+											</div>
+										) : (
+											<ChatThread
+												messages={messages}
+												isTyping={isTyping}
+												onBranch={handleBranch}
+												canBranch={!isTyping}
+												samPFP={samPFP}
+												userPFP={userPFP}
+												samName={samName}
+												username={username}
+											/>
 										)}
-									</Input>
+
+										{/* Write to Sam Footer Composer */}
+										<div className="shrink-0 border-t border-[#dfd2bc] dark:border-slate-800 px-6 pt-4 pb-6 sm:px-8">
+											<label
+												htmlFor="letter-composer-input"
+												className="mb-2 block font-serif text-xs font-semibold text-[#231a12] dark:text-slate-200"
+											>
+												Write to {samName}
+											</label>
+
+											{listening && (
+												<p role="status" className="pb-2 text-xs text-[#7c3528] dark:text-red-400">
+													Listening... tap the microphone when you&apos;re done.
+												</p>
+											)}
+
+											<Input
+												value={inputVal}
+												onChange={(e) => {
+													if (listening) SpeechRecognition.stopListening();
+													setInputVal(e.target.value);
+												}}
+												onSubmit={handleSubmit}
+												disabled={false}
+												submitDisabled={isTyping}
+												placeholder={messages.length === 0 ? 'Write a message...' : 'Write a message...'}
+											>
+												{browserSupportsSpeechRecognition && (
+													<IconButton
+														label={listening ? 'Stop voice input' : 'Speak to type'}
+														onClick={handleToggleMic}
+														disabled={isTyping}
+														tone={listening ? 'active' : 'default'}
+														className={listening ? 'animate-pulse motion-reduce:animate-none' : ''}
+													>
+														<MicIcon />
+													</IconButton>
+												)}
+											</Input>
+										</div>
+									</section>
 								</div>
 							</div>
 						)}

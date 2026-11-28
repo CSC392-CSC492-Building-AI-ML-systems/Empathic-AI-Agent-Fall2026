@@ -65,7 +65,7 @@ export function Sidebar({
 
 			<aside
 				className={`fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] md:static md:z-auto md:w-64 md:max-w-none md:translate-x-0 md:visible
-					bg-[#e9ebe6] dark:bg-slate-950 border-r border-gray-300/60 dark:border-slate-800 flex flex-col justify-between p-4 shrink-0
+					bg-[#dfd2bc] dark:bg-slate-950 border-r border-gray-300/60 dark:border-slate-800 flex flex-col justify-between p-4 shrink-0
 					transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none
 					${isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'}`}
 			>

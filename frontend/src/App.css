@@ -47,3 +47,7 @@ html { -webkit-tap-highlight-color: transparent; }
 /* slim, quiet scrollbars instead of the chunky default */
 html { scrollbar-width: thin; scrollbar-color: rgb(156 163 175 / 0.5) transparent; }
 .dark, .dark * { scrollbar-color: rgb(71 85 105 / 0.7) transparent; }
+
+@theme {
+	--font-handwriting: 'Homemade Apple', cursive;
+}
