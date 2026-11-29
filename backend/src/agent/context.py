@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 from ..database.dao.message_dao import MessageDao
@@ -79,9 +80,22 @@ class ContextBuilder:
         return conversation
 
     async def build(self):
+
+        async with asyncio.TaskGroup() as tg:
+            settings_task = tg.create_task(self.user_dao.get_settings(self.session.user_id))
+            memories_task = tg.create_task(self.get_memories())
+            context_task = tg.create_task(self.get_tool_context())
+
+        user_settings = settings_task.result()
+        user_memories = memories_task.result()
+        tool_context = context_task.result()
+
+        user_name = user_settings.user_name
+
         contextual_data = {
-            "user_memories": await self.get_memories(),
-            "tool_context": await self.get_tool_context(),
+            "user_name": user_name,
+            "user_memories": user_memories,
+            "tool_context": tool_context,
             "message_context": self.session.message_context or ""
         }
 
