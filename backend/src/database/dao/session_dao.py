@@ -38,6 +38,16 @@ class SessionDao:
                 )
         return session_id
 
+    async def set_name(self, session_id: UUID, name: str) -> None:
+        """Update the session's stored name."""
+        sql = """
+            UPDATE sessions
+            SET name = %s
+            WHERE id = %s
+        """
+        async with self.pool.connection() as connection, connection.cursor() as cursor:
+            await cursor.execute(sql, (name, session_id))
+
     async def add_tool_context(self, session_id: UUID, context: str) -> None:
         """Append one tool result to a session."""
         sql = "INSERT INTO tool_context (session_id, context) VALUES (%s, %s)"
