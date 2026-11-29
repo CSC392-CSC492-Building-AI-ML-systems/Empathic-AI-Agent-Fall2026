@@ -30,36 +30,36 @@ async def start_conversation_state(
     """starts a conversation with a message. Returns the agent's response and session id."""
     session_dao = request.app.state.session_dao
 
-    # make session name
-    session_name = await model_get_name(message.message)
-
-    async with request.app.state.pool.connection() as conn, conn.cursor() as cursor:
-        await cursor.execute("""
-                                 SELECT id, email
-                                 FROM public.users
-                                 WHERE id = %s
-                                 """, (user_id,))
-
-    # create new session for user with generated name
-    session_id = await session_dao.create_session(user_id,
-                                                  name=session_name,
-                                                  context="",
-                                                  tool_context="",
-                                                  terminated=False)
+    # Create session with a temporary name
+    session_id = await session_dao.create_session(
+        user_id=user_id,
+        name="New Chat",
+        context="",
+        tool_context="",
+        terminated=False
+    )
 
     response_future = asyncio.get_running_loop().create_future()
+
     job = GenericJob(
         message_dao=request.app.state.message_dao,
-        session_dao=request.app.state.session_dao,
+        session_dao=session_dao,
         user_dao=request.app.state.user_dao,
         response_future=response_future,
         queue=request.app.state.job_queue,
         session_id=UUID(str(session_id)),
         message=message.message,
     )
+
     await request.app.state.job_queue.put(job)
-    #todo: Catch job RuntimeError
-    response = await response_future
+
+    # Run naming and response concurrently
+    async with asyncio.TaskGroup() as tg:
+        name_task = tg.create_task(model_get_name(message.message))
+        response = await response_future
+
+    session_name = name_task.result()
+    await session_dao.set_name(session_id, session_name)
 
     return {"session_id": session_id, "response": response}
 
