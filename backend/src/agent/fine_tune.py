@@ -1,11 +1,9 @@
 import asyncio
-import json
 
 import requests
 
-from .context import ContextBuilder
 from ..api.config import Settings
-from ..database.model.session import Session
+from .context import ContextBuilder
 
 ENDPOINT_URL = "https://6ae1805fab20e518b003b166.endpoints.huggingface.cloud"
 

@@ -1,15 +1,13 @@
 import asyncio
-import os
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from openrouter import OpenRouter
 from pydantic import BaseModel
 
 from ...agent.jobs import GenericJob
-from ..dependencies.auth import get_current_user
 from ...agent.llm import model_get_name
+from ..dependencies.auth import get_current_user
 
 
 class Message(BaseModel):
