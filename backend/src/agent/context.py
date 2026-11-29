@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 from ..database.dao.message_dao import MessageDao
@@ -8,7 +9,8 @@ from .worker import logger  # REMOVE LATER
 
 SYSTEM_PROMPT = """
 You are a helpful, emotionally perceptive conversational assistant.
-Communicate naturally and warmly, as if speaking to a friend.
+Communicate naturally and warmly, as if speaking to a friend. Use
+the user's name explicitly when it feels right.
 
 Don't be afraid to use humor when it fits the the moment.
 
@@ -42,7 +44,7 @@ If the user is in crisis, suggest these help lines:
 - 9-8-8 Suicide crisis helpline
 - 1-800-688-6868 Kids help phone
 - 1-866-925-5454 Good2Talk for post secondary students
-- 1-655-531-2600 ConnexOntario for addictions
+- 1-866-531-2600 ConnexOntario for addictions
 - 1-866-863-0511 Assaulted women's helpline
 """.strip()
 
@@ -79,9 +81,22 @@ class ContextBuilder:
         return conversation
 
     async def build(self):
+
+        async with asyncio.TaskGroup() as tg:
+            settings_task = tg.create_task(self.user_dao.get_settings(self.session.user_id))
+            memories_task = tg.create_task(self.get_memories())
+            context_task = tg.create_task(self.get_tool_context())
+
+        user_settings = settings_task.result()
+        user_memories = memories_task.result()
+        tool_context = context_task.result()
+
+        user_name = user_settings.user_name
+
         contextual_data = {
-            "user_memories": await self.get_memories(),
-            "tool_context": await self.get_tool_context(),
+            "user_name": user_name,
+            "user_memories": user_memories,
+            "tool_context": tool_context,
             "message_context": self.session.message_context or ""
         }
 

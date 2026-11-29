@@ -9,8 +9,8 @@ from ..database.dao.user_dao import UserDao
 from ..database.model.message import Message
 from ..database.model.session import Session
 from .context import ContextBuilder
-from .llm import model_decide, model_web_search, model_compact
 from .fine_tune import send_model
+from .llm import model_compact, model_decide, model_web_search
 from .worker import logger  # REMOVE LATER
 
 TURN_LIMIT = 15
