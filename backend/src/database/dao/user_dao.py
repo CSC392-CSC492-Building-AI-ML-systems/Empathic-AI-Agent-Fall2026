@@ -170,7 +170,7 @@ class UserDao:
     async def get_settings(self, user_id: UUID) -> Options:
         """Get a user's saved options"""
         sql = """
-            SELECT sam_name, dark_mode, sam_profile_picture, profile_picture
+            SELECT sam_name, dark_mode, sam_profile_picture, profile_picture, name
             FROM users
             WHERE id = %s
         """
@@ -184,17 +184,22 @@ class UserDao:
         return Options(sam_name=row[0] or "Sam",
                        dark_mode=row[1] or False,
                        sam_profile_picture=row[2] or "default",
-                       profile_picture=row[3] or "default")
+                       profile_picture=row[3] or "default",
+                       user_name=row[4])
 
 
     async def set_settings(self, user_id: UUID, options: Options) -> None:
         """Save a user's options"""
         sql = """
             UPDATE users
-            SET sam_name = %s, dark_mode = %s, sam_profile_picture = %s, profile_picture = %s
+            SET sam_name = %s, dark_mode = %s, sam_profile_picture = %s, profile_picture = %s, name = %s
             WHERE id = %s
         """
         async with self.pool.connection() as connection, connection.cursor() as cursor:
-            await cursor.execute(sql, (options.sam_name, options.dark_mode,
-                                       options.sam_profile_picture, options.profile_picture, user_id))
+            await cursor.execute(sql, (options.sam_name,
+                                       options.dark_mode,
+                                       options.sam_profile_picture,
+                                       options.profile_picture,
+                                       options.user_name,
+                                       user_id))
 
