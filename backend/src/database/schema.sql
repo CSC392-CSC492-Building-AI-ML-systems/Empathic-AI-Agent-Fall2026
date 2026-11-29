@@ -1,7 +1,11 @@
 CREATE TABLE users (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     name TEXT,
-    email TEXT UNIQUE
+    email TEXT UNIQUE,
+    sam_name TEXT,
+    dark_mode BOOLEAN,
+    sam_profile_picture TEXT,
+    profile_picture TEXT
 );
 
 CREATE TABLE sessions (
