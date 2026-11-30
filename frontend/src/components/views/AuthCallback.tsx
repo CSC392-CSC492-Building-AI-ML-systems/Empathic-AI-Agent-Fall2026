@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabaseClient';
 import type { ChatSession } from '../../types/chat';
 
 interface AuthCallbackProps {
-    onLoginSuccess: (userId: string, sessions: ChatSession[]) => void;
+    onLoginSuccess: (userId: string, sessions: ChatSession[], username?: string) => void;
 }
 
 export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
@@ -23,8 +23,13 @@ export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
                     return;
                 }
 
-                onLoginSuccess(session.user.id, []);
-            } catch (error) {
+                const metaName =
+                    session.user.user_metadata?.username ||
+                    session.user.user_metadata?.full_name;
+
+                onLoginSuccess(session.user.id, [], metaName);
+            } 
+            catch (error) {
                 console.error('Authentication callback error:', error);
                 setMessage('Something went wrong verifying your email.');
             }

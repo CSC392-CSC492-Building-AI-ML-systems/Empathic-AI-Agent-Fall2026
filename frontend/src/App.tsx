@@ -16,24 +16,92 @@ import './App.css';
 
 // default msg when backend connections iffy -> .no auto failure
 const CONNECTION_FALLBACK = "Pardon? I don't think I understood correctly, can you repeat what you said again?";
+const USERNAME_STORAGE_KEY = 'empathic_ai_username';
+const THEME_STORAGE_KEY = 'empathic_ai_theme';
+const SAM_NAME_STORAGE_KEY = 'empathic_ai_sam_name';
+const SAM_PFP_STORAGE_KEY = 'empathic_ai_sam_pfp';
+const USER_PFP_STORAGE_KEY = 'empathic_ai_user_pfp';
+
+type ThreadState = {
+	messages: ChatMessage[];
+	isTyping: boolean;
+};
+
+function parseRoute(pathname: string): { tab: ActiveTab; sessionId: string | null } {
+	if (pathname === '/chats') {
+		return { tab: 'pastChats', sessionId: null };
+	}
+	if (pathname === '/settings') {
+		return { tab: 'settings', sessionId: null };
+	}
+	if (pathname.startsWith('/c/')) {
+		const id = pathname.slice(3).trim();
+		if (id) {
+			return { tab: 'chat', sessionId: id };
+		}
+	}
+	return { tab: 'chat', sessionId: null };
+}
+
+function getPathForRoute(tab: ActiveTab, nextSessionId: string | null): string {
+	if (tab === 'pastChats') return '/chats';
+	if (tab === 'settings') return '/settings';
+	if (tab === 'chat' && nextSessionId) return `/c/${nextSessionId}`;
+	return '/';
+}
+
+function readStoredString(key: string): string | null {
+	try {
+		return localStorage.getItem(key);
+	} 
+	catch {
+		return null;
+	}
+}
+
+function writeStoredString(key: string, value: string | null) {
+	try {
+		if (value === null) {
+			localStorage.removeItem(key);
+		} 
+		else {
+			localStorage.setItem(key, value);
+		}
+	} 
+	catch {
+		// ignore quota/storage errors (e.g., very large uploaded images)
+	}
+}
+
+function getStoredUsername(): string | null {
+	const saved = readStoredString(USERNAME_STORAGE_KEY)?.trim();
+	return saved && saved !== 'User' ? saved : null;
+}
 
 function App() {
-	// start in the loginview -> no guest state for now
-	const [activeTab, setActiveTab] = useState<ActiveTab>('login'); 
-	const [messages, setMessages] = useState<ChatMessage[]>([]);
+	const initialRoute = parseRoute(window.location.pathname);
+
+	const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+	const [activeTab, setActiveTab] = useState<ActiveTab>(initialRoute.tab);
+	const [threadsByKey, setThreadsByKey] = useState<Record<string, ThreadState>>({});
+	const [draftKey, setDraftKey] = useState<string>(() => `draft-${crypto.randomUUID()}`);
 	const [inputVal, setInputVal] = useState<string>('');
-	const [sessionId, setSessionId] = useState<string | null>(null);
+	const [sessionId, setSessionId] = useState<string | null>(initialRoute.sessionId);
 	const [sessions, setSessions] = useState<ChatSession[]>([]);
-	// userId = null -> not logged in
 	const [userId, setUserId] = useState<string | null>(null);
-	const [username, setUsername] = useState<string>('User');
+	const [username, setUsername] = useState<string>(() => getStoredUsername() ?? 'User');
 	const baseTextRef = useRef('');
-	// IF IMPLEMENT GUEST STATE
-	// const sessionFetched = useRef(false);
+
+	// Track which thread is currently visible on screen
+	const activeThreadKey = sessionId ?? draftKey;
+	const activeThreadKeyRef = useRef(activeThreadKey);
+	activeThreadKeyRef.current = activeThreadKey;
+
+	const messages = threadsByKey[activeThreadKey]?.messages ?? [];
+	const isTyping = threadsByKey[activeThreadKey]?.isTyping ?? false;
 
 	// to simulate thinking -> more empathetic (?)
 	const waitOneSecond = () => new Promise((resolve) => setTimeout(resolve, 1000));
-	const [isTyping, setIsTyping] = useState(false);
 	const [isLoadingSessions, setIsLoadingSessions] = useState(false);
 
 	// small screens: is the sidebar drawer open?
@@ -45,10 +113,85 @@ function App() {
 	const BASE = "http://localhost:8000";
 
 	// for personalization/customization
-	const [theme, setTheme] = useState<Theme>('light');
-	const [samPFP, setSamPFP] = useState<null | string>(null);
-	const [userPFP, setUserPFP] = useState<null | string>(null);
-	const [samName, setSamName] = useState<string>('Sam');
+	const [theme, setTheme] = useState<Theme>(() =>
+		readStoredString(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
+	);
+	const [samPFP, setSamPFP] = useState<null | string>(() => readStoredString(SAM_PFP_STORAGE_KEY));
+	const [userPFP, setUserPFP] = useState<null | string>(() => readStoredString(USER_PFP_STORAGE_KEY));
+	const [samName, setSamName] = useState<string>(() => readStoredString(SAM_NAME_STORAGE_KEY)?.trim() || 'Sam');
+
+	const applyUsername = (nextName?: string | null) => {
+		const cleaned = nextName?.trim();
+		if (cleaned) {
+			setUsername(cleaned);
+			writeStoredString(USERNAME_STORAGE_KEY, cleaned);
+		}
+	};
+
+	const handleSelectSamPFP = (src: string | null) => {
+		setSamPFP(src);
+		writeStoredString(SAM_PFP_STORAGE_KEY, src);
+	};
+
+	const handleSelectUserPFP = (src: string | null) => {
+		setUserPFP(src);
+		writeStoredString(USER_PFP_STORAGE_KEY, src);
+	};
+
+	const handleChangeSamName = (name: string) => {
+		const cleaned = name.trim() || 'Sam';
+		setSamName(cleaned);
+		writeStoredString(SAM_NAME_STORAGE_KEY, cleaned);
+	};
+
+	const navigateTo = (tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
+		setActiveTab(tab);
+		setSessionId(nextSessionId);
+
+		const nextPath = getPathForRoute(tab, nextSessionId);
+		if (window.location.pathname !== nextPath) {
+			if (replace) {
+				window.history.replaceState({}, '', nextPath);
+			} 
+			else {
+				window.history.pushState({}, '', nextPath);
+			}
+		}
+	};
+
+	const updateSessionLastMessageAt = (targetSessionId: string | null, isoTimestamp: string) => {
+		if (!targetSessionId) return;
+		setSessions((prev) =>
+			prev.map((s) =>
+				s.session_id === targetSessionId
+					? { ...s, last_message_at: isoTimestamp }
+					: s
+			)
+		);
+	};
+
+	const setThreadMessages = (
+		key: string,
+		updater: (prev: ChatMessage[]) => ChatMessage[]
+	) => {
+		setThreadsByKey((prev) => {
+			const current = prev[key] ?? { messages: [], isTyping: false };
+			return {
+				...prev,
+				[key]: { ...current, messages: updater(current.messages) },
+			};
+		});
+	};
+
+	const setThreadTyping = (key: string, typing: boolean) => {
+		setThreadsByKey((prev) => {
+			const current = prev[key] ?? { messages: [], isTyping: false };
+			return {
+				...prev,
+				[key]: { ...current, isTyping: typing },
+			};
+		});
+	};
 
 	// for speech to text
 	const {
@@ -80,7 +223,11 @@ function App() {
 	}, [theme]);
 
 	const handleToggleTheme = () => {
-		setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+		setTheme((prev) => {
+			const next = prev === 'light' ? 'dark' : 'light';
+			writeStoredString(THEME_STORAGE_KEY, next);
+			return next;
+		});
 	};
 
 	// Get the current Supabase access token and prepare request headers
@@ -91,96 +238,278 @@ function App() {
 			throw new Error('No authenticated Supabase session');
 		}
 
-		return {'Content-Type': 'application/json',
+		return {
+			'Content-Type': 'application/json',
 			'Authorization': `Bearer ${data.session.access_token}`,
 		};
 	};
 
-	// starting a session with the backend
-	// occurs AFTER sending one message
-	// RETURNS the agent's response
-	// SETS the session id
-	// null -> failed to create session
-	const startSession = async (payload: { text: string }): Promise<string | null> => {
-		console.log("starting a new session, will get agent's respnse and session id");
-		console.log("sending first msg: ", payload);
-
-		// backend API call
+	const fetchLastMessageAtForSession = async (
+		targetSessionId: string,
+		headers: Record<string, string>
+	): Promise<string | null> => {
 		try {
-			const startSessionResponse = await fetch(`${BASE}/session/`, {
-				method: 'POST', 
-				headers: await getAuthHeaders(),
-				body: JSON.stringify({ message: payload.text }),
+			const res = await fetch(`${BASE}/session/${targetSessionId}`, {
+				method: 'POST',
+				headers,
+			});
+			if (!res.ok) return null;
+			const history: BackendHistoryItem[] = await res.json();
+			const lastItem = history[history.length - 1];
+			return lastItem?.created_at ?? null;
+		} 
+		catch {
+			return null;
+		}
+	};
 
+	const getAllSessions = async (
+		{ showLoading = true }: { showLoading?: boolean } = {},
+		authHeaders?: Record<string, string>
+	): Promise<void> => {
+		if (showLoading) {
+			setIsLoadingSessions(true);
+		}
+		try {
+			const headers = authHeaders ?? (await getAuthHeaders());
+			const sessionsResponse = await fetch(`${BASE}/session/get_sessions`, {
+				method: 'GET',
+				headers,
 			});
 
-			// failed to create a new session -> print status to know why
-			if (!startSessionResponse.ok) {
-				console.log("failed to create session, status:", startSessionResponse.status);
-				return null;
-			}
-			
-			const startedSession = await startSessionResponse.json();
-
-			// invalid user login state -> send back to login view
-			if (startedSession.session_id === 'ERROR: unverified cookie') {
-				setUserId(null);
-				setMessages([]);
-				setActiveTab('login');
-				return null;
+			if (!sessionsResponse.ok) {
+				console.log("failed to retrieve all sessions");
+				return;
 			}
 
-			setSessionId(startedSession.session_id);
-			console.log("cureent session id: ", startedSession.session_id);
+			const allSessions = await sessionsResponse.json();
+			const incoming: ChatSession[] = allSessions.sessions ?? [];
 
-			// agent response
-			return startedSession.response;
-		}
+			setSessions((prev) => {
+				const prevById = new Map(prev.map((item) => [item.session_id, item]));
+				return incoming.map((item) => {
+					const existing = prevById.get(item.session_id);
+					return {
+						...item,
+						last_message_at: item.last_message_at ?? existing?.last_message_at ?? null,
+					};
+				});
+			});
+
+			if (showLoading) {
+				setIsLoadingSessions(false);
+			}
+
+			// Fetch message timestamps in the background so dates appear on first open
+			await Promise.allSettled(
+				incoming.map(async (session) => {
+					const latestCreatedAt = await fetchLastMessageAtForSession(session.session_id, headers);
+					if (!latestCreatedAt) return;
+
+					setSessions((prev) =>
+						prev.map((item) =>
+							item.session_id === session.session_id
+								? { ...item, last_message_at: item.last_message_at ?? latestCreatedAt }
+								: item
+						)
+					);
+				})
+			);
+		} 
 		catch (error) {
 			console.log(error);
-			console.log("error in starting a new session");
-			return null;
+			console.log("error in retrieving all sessions");
+		} 
+		finally {
+			if (showLoading) {
+				setIsLoadingSessions(false);
+			}
 		}
-	}
+	};
 
-	// immediately create a session
-	// runs when compopnent first loads
-	// keeping in case we decide to do guest state later on
-	// useEffect(() => {
-	//	if (!sessionFetched.current) {
-	//		sessionFetched.current = true;
-	//		startSession();
-	//	}
-	// }, []);
-
-	// backend integration
-	const sendToBackend = async (payload: { text: string }): Promise<string | null> => {
-		// no session yet -> don't send to /session/null/message
-		if (!sessionId) {
-			console.log("No session id yet, can't send message");
-			return null;
+	useEffect(() => {
+		if (isAuthCallback) {
+			setIsCheckingAuth(false);
+			return;
 		}
-		console.log("Sending payload to backend:", payload);
-    
-		// backend API call
+
+		let isMounted = true;
+
+		const restoreSession = async () => {
+			const { data, error } = await supabase.auth.getSession();
+
+			if (!isMounted) return;
+
+			if (error || !data.session) {
+				setUserId(null);
+				setActiveTab('login');
+				setIsCheckingAuth(false);
+				return;
+			}
+
+			const user = data.session.user;
+			setUserId(user.id);
+
+			const resolvedName =
+				getStoredUsername() ||
+				user.user_metadata?.username ||
+				user.user_metadata?.full_name;
+			if (resolvedName) {
+				applyUsername(resolvedName);
+			}
+
+			const route = parseRoute(window.location.pathname);
+			setActiveTab(route.tab);
+			setSessionId(route.sessionId);
+			setIsCheckingAuth(false);
+
+			const headers = {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${data.session.access_token}`,
+			};
+
+			await getAllSessions({ showLoading: route.tab === 'pastChats' }, headers);
+
+			if (route.tab === 'chat' && route.sessionId) {
+				try {
+					const res = await fetch(`${BASE}/session/${route.sessionId}`, {
+						method: 'POST',
+						headers,
+					});
+
+					if (res.ok && isMounted) {
+						const pastChats: BackendHistoryItem[] = await res.json();
+						const convoHistory: ChatMessage[] = pastChats.map((item) => ({
+							id: crypto.randomUUID(),
+							sender: item.role === 'assistant' ? 'sam' : 'user',
+							text: item.content,
+							timestamp: item.created_at,
+						}));
+
+						setThreadsByKey((prev) => ({
+							...prev,
+							[route.sessionId!]: {
+								messages: convoHistory,
+								isTyping: prev[route.sessionId!]?.isTyping ?? false,
+							},
+						}));
+					} 
+					else if (isMounted) {
+						navigateTo('chat', null, true);
+					}
+				} 
+				catch (err) {
+					console.error('Failed to restore active chat:', err);
+				}
+			}
+		};
+
+		restoreSession();
+
+		const handlePopState = () => {
+			const route = parseRoute(window.location.pathname);
+			setActiveTab(route.tab);
+			setSessionId(route.sessionId);
+		};
+		window.addEventListener('popstate', handlePopState);
+
+		const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+			if (event === 'SIGNED_OUT' || !session) {
+				setUserId(null);
+				setActiveTab('login');
+			} else if (event === 'SIGNED_IN' && isMounted) {
+				setUserId(session.user.id);
+				const resolvedName =
+					getStoredUsername() ||
+					session.user.user_metadata?.username ||
+					session.user.user_metadata?.full_name;
+				if (resolvedName) {
+					applyUsername(resolvedName);
+				}
+			}
+		});
+
+		return () => {
+			isMounted = false;
+			window.removeEventListener('popstate', handlePopState);
+			authListener.subscription.unsubscribe();
+		};
+	}, [isAuthCallback]);
+
+	const startSession = async (
+		originDraftKey: string,
+		payload: { text: string }
+	): Promise<{ response: string | null; createdSessionId: string | null }> => {
 		try {
-			const response = await fetch(`${BASE}/session/${sessionId}/message`, {
+			const startSessionResponse = await fetch(`${BASE}/session/`, {
 				method: 'POST',
 				headers: await getAuthHeaders(),
 				body: JSON.stringify({ message: payload.text }),
 			});
 
-			// checking for 4xx/5xx responses
+			if (!startSessionResponse.ok) {
+				console.log("failed to create session, status:", startSessionResponse.status);
+				return { response: null, createdSessionId: null };
+			}
+
+			const startedSession = await startSessionResponse.json();
+
+			if (startedSession.session_id === 'ERROR: unverified cookie') {
+				setUserId(null);
+				setThreadsByKey({});
+				setSessionId(null);
+				navigateTo('login', null, true);
+				return { response: null, createdSessionId: null };
+			}
+
+			const createdId: string = startedSession.session_id;
+
+			// Migrate the originating draft thread to its real session_id
+			setThreadsByKey((prev) => {
+				const draftThread = prev[originDraftKey] ?? { messages: [], isTyping: false };
+				const existingTarget = prev[createdId] ?? { messages: [], isTyping: false };
+				const next = { ...prev };
+				delete next[originDraftKey];
+				next[createdId] = {
+					messages: [...existingTarget.messages, ...draftThread.messages],
+					isTyping: draftThread.isTyping,
+				};
+				return next;
+			});
+
+			// Only switch the active view's sessionId if the user is still viewing that draft
+			if (activeThreadKeyRef.current === originDraftKey) {
+				navigateTo('chat', createdId, true);
+			}
+
+			return { response: startedSession.response, createdSessionId: createdId };
+		} 
+		catch (error) {
+			console.log(error);
+			console.log("error in starting a new session");
+			return { response: null, createdSessionId: null };
+		}
+	};
+
+	const sendToBackend = async (
+		targetSessionId: string,
+		payload: { text: string }
+	): Promise<string | null> => {
+		try {
+			const response = await fetch(`${BASE}/session/${targetSessionId}/message`, {
+				method: 'POST',
+				headers: await getAuthHeaders(),
+				body: JSON.stringify({ message: payload.text }),
+			});
+
 			if (!response.ok) {
 				console.log("Backend error, status:", response.status);
 				return null;
 			}
 
 			const backendResponse = await response.json();
-			console.log("Received from backend: ", backendResponse);
 			return backendResponse.response;
-
-		}
+		} 
 		catch (error) {
 			console.log("Error in sending msg to backend", error);
 			return null;
@@ -188,166 +517,186 @@ function App() {
 	};
 
 	const handleMoodSelect = (mood: Mood) => {
-		// hv default response based on the user's initial mood
-		// seem more human
 		let initialResponse = "How can I help you today?";
 		if (mood === 'terrible') {
 			initialResponse = "Oh no, I'm sorry to hear that. What happened today?";
-		} 
-		else if (mood === 'great' || mood === 'good') {
+		} else if (mood === 'great' || mood === 'good') {
 			initialResponse = "Glad to hear that! What's on your mind today?";
-		} 
-		else if (mood === 'alright') {
+		} else if (mood === 'alright') {
 			initialResponse = "Hope your day gets better! How can I assist you?";
 		}
 
-
-		// show initial response like a chat bubble based on user's initial mood
-		setMessages([
+		setThreadMessages(activeThreadKey, () => [
 			{ id: Date.now(), sender: 'sam', text: initialResponse },
 		]);
-
 	};
 
-	// new chat resetting everything
-	// save curr session to sessions if there are messages
-	// brings back to og state
 	const handleNewChat = () => {
 		if (listening) {
 			SpeechRecognition.stopListening();
 		}
-		// remove save current session if no use
 		saveCurrentSession();
-    	setActiveTab('chat');
-    	setMessages([]);
-    	setInputVal('');
-		setSessionId(null);
+		setInputVal('');
+		setDraftKey(`draft-${crypto.randomUUID()}`);
+		navigateTo('chat', null);
 	};
 
-	// right clicking on a msg to bring to a new chat
 	const handleBranch = async (index: number) => {
 		const msg = messages[index];
-		if (isTyping) return;
+		if (!msg || isTyping) return;
 
-		// fresh chat, no session yet
-		setActiveTab('chat');
-		setSessionId(null);
+		const branchTime = new Date().toISOString();
+		const newDraftKey = `draft-${crypto.randomUUID()}`;
+
+		setDraftKey(newDraftKey);
 		setInputVal('');
-		setMessages([{ ...msg, id: Date.now(), timestamp: new Date().toISOString() }]);
+		navigateTo('chat', null);
+		setThreadsByKey((prev) => ({
+			...prev,
+			[newDraftKey]: {
+				messages: [{ ...msg, id: Date.now(), timestamp: branchTime }],
+				isTyping: msg.sender !== 'sam',
+			},
+		}));
 
-		// agent message -> just show it as the first bubble
-		// nothing goes to the backend, the user's first reply starts the session like normal
 		if (msg.sender === 'sam') return;
 
-		// user message -> send it as the first message of the new session
-		setIsTyping(true);
-		const [agentResponse] = await Promise.all([
-			startSession({ text: msg.text }),
+		const [{ response: agentResponse, createdSessionId }] = await Promise.all([
+			startSession(newDraftKey, { text: msg.text }),
 			waitOneSecond(),
 		]);
 
-		setMessages((prev) => [
-			...prev,
-			{
-				id: Date.now() + 1,
-				sender: 'sam',
-				text: agentResponse ?? CONNECTION_FALLBACK,
-				timestamp: new Date().toISOString(),
-			},
-		]);
-		setIsTyping(false);
-	};
-	
-	// get msg from user and display
-	const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
-    	e.preventDefault();
+		const replyTime = new Date().toISOString();
+		const resolvedKey = createdSessionId ?? newDraftKey;
 
-		// so user cant send a msg when the agent is responding
+		setThreadsByKey((prev) => {
+			const current = prev[resolvedKey] ?? { messages: [], isTyping: false };
+			return {
+				...prev,
+				[resolvedKey]: {
+					messages: [
+						...current.messages,
+						{
+							id: Date.now() + 1,
+							sender: 'sam',
+							text: agentResponse ?? CONNECTION_FALLBACK,
+							timestamp: replyTime,
+						},
+					],
+					isTyping: false,
+				},
+			};
+		});
+
+		if (createdSessionId) {
+			updateSessionLastMessageAt(createdSessionId, replyTime);
+		}
+	};
+
+	const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
+		e.preventDefault();
+
 		if (isTyping) return;
 
-    	const trimmedInput = inputVal.trim();
-    	if (!trimmedInput) return;
+		const trimmedInput = inputVal.trim();
+		if (!trimmedInput) return;
 
 		if (listening) {
 			SpeechRecognition.stopListening();
 		}
 
-		const userMsg = { 
-			id: Date.now(), 
-			sender: 'user', 
-			text: trimmedInput, 
-			timestamp: new Date().toISOString()
+		const originSessionId = sessionId;
+		const originKey = originSessionId ?? draftKey;
+		const nowIso = new Date().toISOString();
+
+		const userMsg: ChatMessage = {
+			id: Date.now(),
+			sender: 'user',
+			text: trimmedInput,
+			timestamp: nowIso,
 		};
 
-		setMessages((prev) => [...prev, userMsg]);
+		setThreadMessages(originKey, (prev) => [...prev, userMsg]);
+		updateSessionLastMessageAt(originSessionId, nowIso);
 
-		// prepare and send msg to backend
 		const userMessagePayload = {
 			text: trimmedInput,
 			sender: 'user',
-			timestamp: new Date().toISOString(),
+			timestamp: nowIso,
 		};
 
 		setInputVal('');
-		setIsTyping(true);
+		setThreadTyping(originKey, true);
 
-		// decide which call to backend we use
-		// first msg -> start a session and get session id
-		// everything else -> send msg normally
-		let backendCall;
-		if (sessionId) {
-			backendCall = sendToBackend(userMessagePayload);
+		if (originSessionId) {
+			const [agentResponse] = await Promise.all([
+				sendToBackend(originSessionId, userMessagePayload),
+				waitOneSecond(),
+			]);
+
+			const replyIso = new Date().toISOString();
+			const agentMsg: ChatMessage = {
+				id: Date.now() + 1,
+				sender: 'sam',
+				text: agentResponse ?? CONNECTION_FALLBACK,
+				timestamp: replyIso,
+			};
+
+			setThreadsByKey((prev) => {
+				const current = prev[originSessionId] ?? { messages: [], isTyping: false };
+				return {
+					...prev,
+					[originSessionId]: {
+						messages: [...current.messages, agentMsg],
+						isTyping: false,
+					},
+				};
+			});
+			updateSessionLastMessageAt(originSessionId, replyIso);
+		} else {
+			const [{ response: agentResponse, createdSessionId }] = await Promise.all([
+				startSession(originKey, userMessagePayload),
+				waitOneSecond(),
+			]);
+
+			const replyIso = new Date().toISOString();
+			const resolvedKey = createdSessionId ?? originKey;
+			const agentMsg: ChatMessage = {
+				id: Date.now() + 1,
+				sender: 'sam',
+				text: agentResponse ?? CONNECTION_FALLBACK,
+				timestamp: replyIso,
+			};
+
+			setThreadsByKey((prev) => {
+				const current = prev[resolvedKey] ?? { messages: [], isTyping: false };
+				return {
+					...prev,
+					[resolvedKey]: {
+						messages: [...current.messages, agentMsg],
+						isTyping: false,
+					},
+				};
+			});
+
+			if (createdSessionId) {
+				updateSessionLastMessageAt(createdSessionId, replyIso);
+			}
 		}
+	};
 
-		else {
-			backendCall = startSession(userMessagePayload);
-		}
-
-		// sending msg to backend and receiving response
-		// but we wait and have the delay
-		const [agentResponse] = await Promise.all([
-			backendCall,
-			waitOneSecond()
-		]);
-
-		// TODO
-		// check if agentResponse indicates we should create a popup
-		// yes -> save to sessions and open new chat
-		// no -> stay in current chat
-
-		// TODO
-		// check if agentResponse indicates we should terminate the session
-		// what should i do
-
-		// will need to get response from backend
-		// display agent response
-		const agentMsg = { 
-			id: Date.now() + 1,
-			sender: 'sam', 
-			// ?? falls back on null so if agentResponse = null -> we ask user for input again
-			text: agentResponse ?? CONNECTION_FALLBACK,
-			timestamp: new Date().toISOString()
-		};
-		console.log("THIS IS MY CURR SESSID: ", sessionId);
-		setMessages((prev) => [...prev, agentMsg]);
-		setIsTyping(false);
-		
- 	};
-
-  	const sidebarTabState: SidebarTab =
+	const sidebarTabState: SidebarTab =
 		activeTab === 'settings'
-		? 'settings'
-		: activeTab === 'login' || activeTab === 'signup'
-		? 'login'
-    	: activeTab === 'pastChats'
-      	? 'pastChats'
-      	: messages.length === 0
-      	? 'chat_new'
-      	: 'chat_active';
+			? 'settings'
+			: activeTab === 'login' || activeTab === 'signup'
+			? 'login'
+			: activeTab === 'pastChats'
+			? 'pastChats'
+			: messages.length === 0
+			? 'chat_new'
+			: 'chat_active';
 
-	// showing the temp past chats
 	const handleSelectPastChat = async (chatSession: ChatSession) => {
-		// get the actual chat from the backend
 		try {
 			const pastChatResponse = await fetch(`${BASE}/session/${chatSession.session_id}`, {
 				method: 'POST',
@@ -359,38 +708,38 @@ function App() {
 				return;
 			}
 
-			// response from backend is list of all convo history
-			// each past chat history has role, content, created_at
-			const pastChats = await pastChatResponse.json();
-			// populate convo history so we can set into msgs
-			
+			const pastChats: BackendHistoryItem[] = await pastChatResponse.json();
+
 			const convoHistory = pastChats.map((pastChatHistory: BackendHistoryItem): ChatMessage => ({
 				id: crypto.randomUUID(),
 				sender: pastChatHistory.role === 'assistant' ? 'sam' : 'user',
 				text: pastChatHistory.content,
-				timestamp: pastChatHistory.created_at
+				timestamp: pastChatHistory.created_at,
 			}));
-			console.log("this is all past convo history", convoHistory);
-			setMessages(convoHistory);
-			setSessionId(chatSession.session_id);
-		}
-		
-		catch (error) {
+
+			const lastItem = pastChats[pastChats.length - 1];
+			if (lastItem?.created_at) {
+				updateSessionLastMessageAt(chatSession.session_id, lastItem.created_at);
+			}
+
+			setThreadsByKey((prev) => ({
+				...prev,
+				[chatSession.session_id]: {
+					messages: convoHistory,
+					isTyping: prev[chatSession.session_id]?.isTyping ?? false,
+				},
+			}));
+		} catch (error) {
 			console.log(error);
 			console.log("error in retrieving past chat with a session");
 		}
 
-		
-		setActiveTab('chat');
+		navigateTo('chat', chatSession.session_id);
 	};
 
-
 	const handleOpenPastChats = () => {
-		// save current session
-		// saveCurrentSession();
-		// get all session when im about to open all the past chats
 		getAllSessions({ showLoading: sessions.length === 0 });
-		setActiveTab('pastChats');
+		navigateTo('pastChats');
 	};
 
 	const handleLogout = async () => {
@@ -402,84 +751,22 @@ function App() {
 				return;
 			}
 
-			// Clear frontend state
 			setUserId(null);
 			setUsername('User');
-			setMessages([]);
-			setSessionId(null);
+			writeStoredString(USERNAME_STORAGE_KEY, null);
+			setThreadsByKey({});
+			setDraftKey(`draft-${crypto.randomUUID()}`);
 			setSessions([]);
 			setInputVal('');
-			setActiveTab('login');
-
-			console.log('Successfully logged out!');
-		}
-		catch (error) {
+			navigateTo('login', null, true);
+		} catch (error) {
 			console.error('Error logging out:', error);
 		}
 	};
 
 	const saveCurrentSession = () => {
-		{/*
-		// save if there's an active session and some messages
-		if (!sessionId || messages.length === 0) return;
-
-		// check if this session is already in the sessions list
-		const existingIndex = sessions.findIndex(s => s.session_id === sessionId);
-
-		// create temp session name
-		// replace with calling backend to generate a session name
-		const sessionName = "temp";
-
-		if (existingIndex >= 0) {
-			// Update existing session in state if needed
-			const updatedSessions = [...sessions];
-			updatedSessions[existingIndex] = {
-				session_id: sessionId,
-				session_name: sessionName
-			};
-			setSessions(updatedSessions);
-		} 
-		else {
-			// Append new session to the top/bottom of the array
-			setSessions(prev => [
-				{ session_id: sessionId, session_name: sessionName },
-				...prev
-			]);
-		}
-		*/}
 		return;
 	};
-
-	// retrieve all the sessions from the backend
-	const getAllSessions = async ({ showLoading = true }: { showLoading?: boolean } = {}): Promise<void> => {
-		if (showLoading) {
-			setIsLoadingSessions(true);
-		}
-		try {
-
-			const sessionsResponse = await fetch(`${BASE}/session/get_sessions`, {
-				method: 'GET',
-				headers: await getAuthHeaders(),
-			});
-
-			if (!sessionsResponse.ok) {
-				console.log("failed to retrieve all sessions");
-				return;
-			}
-
-			const allSessions = await sessionsResponse.json();
-			setSessions(allSessions.sessions ?? []);
-		}
-		catch (error) {
-			console.log(error);
-			console.log("error in retrieving all sessions");
-		}
-		finally {
-			if (showLoading) {
-				setIsLoadingSessions(false);
-			}
-		}
-    };
 
 	const handleDeleteChat = async (sessionIdToDelete: string): Promise<void> => {
 		try {
@@ -487,52 +774,53 @@ function App() {
 				method: 'POST',
 				headers: await getAuthHeaders(),
 			});
-			
+
 			if (!deleteResponse.ok) {
 				console.log("failed to delete session");
 				return;
 			}
-		}
-		catch (error) {
+		} catch (error) {
 			console.log(error);
 			console.log("error in deleting session");
 		}
 
-		// update the sessions state to remove the deleted session
 		setSessions((prevSessions) =>
 			prevSessions.filter((session) => session.session_id !== sessionIdToDelete)
 		);
+		setThreadsByKey((prev) => {
+			const next = { ...prev };
+			delete next[sessionIdToDelete];
+			return next;
+		});
+		if (sessionId === sessionIdToDelete) {
+			setDraftKey(`draft-${crypto.randomUUID()}`);
+			navigateTo('chat', null, true);
+		}
 	};
 
-	// "Welcome, Sam" only once we actually know the name
 	const displayName = username && username !== 'User' ? username : '';
 
-  	return (
-    	<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans transition-colors duration-200 antialiased">
-
+	return (
+		<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans transition-colors duration-200 antialiased">
 			{isAuthCallback ? (
 				<AuthCallback
-					onLoginSuccess={(loginId, loginSessions) => {
-						setUserId(loginId);
-						setSessions(loginSessions);
-						window.history.replaceState({}, '', '/');
-						setActiveTab('chat');
-					}}
-				/>
-
-			) : activeTab === 'login' ? (
-				<LoginView
-					onBackToChat={() => setActiveTab('chat')}
 					onLoginSuccess={(loginId, loginSessions, loginUsername) => {
 						setUserId(loginId);
-						// used for retrieving past chats
 						setSessions(loginSessions);
-						if (loginUsername) {
-							setUsername(loginUsername);
-						}
+						applyUsername(loginUsername);
+						navigateTo('chat', null, true);
+					}}
+				/>
+			) : isCheckingAuth ? (
+				<div className="flex-1 flex items-center justify-center bg-desk-bg dark:bg-slate-950" />
+			) : activeTab === 'login' ? (
+				<LoginView
+					onBackToChat={() => navigateTo('chat', sessionId)}
+					onLoginSuccess={(loginId, loginSessions, loginUsername) => {
+						setUserId(loginId);
+						setSessions(loginSessions);
+						applyUsername(loginUsername);
 						window.history.replaceState({}, '', '/');
-						console.log(`this is the userId: ${loginId}`);
-						console.log(`these are all the sessions associated with this user: ${loginSessions}`);
 						setTimeout(() => setActiveTab('chat'), 2000);
 					}}
 				/>
@@ -542,8 +830,7 @@ function App() {
 						activeTab={sidebarTabState}
 						onNewChat={handleNewChat}
 						onOpenPastChats={handleOpenPastChats}
-						// onOpenLogin={() => setActiveTab('login')}
-						onOpenSettings={() => setActiveTab('settings')}
+						onOpenSettings={() => navigateTo('settings')}
 						isLoggedIn={Boolean(userId)}
 						onLogout={handleLogout}
 						isOpen={sidebarOpen}
@@ -553,7 +840,6 @@ function App() {
 					/>
 
 					<main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative">
-						{/* top bar with the menu button, small screens only */}
 						<header className="md:hidden shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-200/70 dark:border-slate-800 bg-[#f6f7f5] dark:bg-slate-900">
 							<IconButton label="Open menu" onClick={() => setSidebarOpen(true)}>
 								<MenuIcon />
@@ -565,49 +851,49 @@ function App() {
 						</header>
 
 						{activeTab === 'pastChats' ? (
-							<PastChatsView 
-								onSelectChat={handleSelectPastChat} 
+							<PastChatsView
+								onSelectChat={handleSelectPastChat}
 								sessions={sessions}
 								onDeleteChat={handleDeleteChat}
 								isLoading={isLoadingSessions}
 							/>
 						) : activeTab === 'settings' ? (
-							<SettingsView 
-								onBackToChat={() => setActiveTab('chat')} 
+							<SettingsView
+								onBackToChat={() => navigateTo('chat', sessionId)}
 								theme={theme}
 								onToggleTheme={handleToggleTheme}
 								samPFP={samPFP}
-								onSelectSamPFP={setSamPFP}
+								onSelectSamPFP={handleSelectSamPFP}
 								userPFP={userPFP}
-								onSelectUserPFP={setUserPFP}
+								onSelectUserPFP={handleSelectUserPFP}
 								samName={samName}
-								onChangeSamName={setSamName}
+								onChangeSamName={handleChangeSamName}
 							/>
 						) : (
-							<div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-[#f3ebd8] dark:bg-slate-950 px-4 py-6 sm:px-8 sm:py-8">
-								<div className="relative mx-auto flex h-full min-h-0 max-w-4xl flex-col">
-									{/* Stacked back sheet */}
+							<div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-desk-bg dark:bg-slate-950 px-4 py-6 sm:px-8 sm:py-8">
+								<div className="relative mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col">
+									{/* note looing sheet */}
 									<div
 										aria-hidden="true"
-										className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-2xs border border-[#d6c8b0] dark:border-slate-800 bg-[#efe5d0] dark:bg-slate-900/70"
+										className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-2xs border border-paper-border bg-paper-alt"
 									/>
 
 									<section
 										aria-label="Letter conversation"
-										className="relative flex flex-1 h-full min-h-0 flex-col justify-between overflow-hidden rounded-2xs border border-[#d6c8b0] dark:border-slate-800 bg-[#fcf9f2] dark:bg-slate-900 shadow-[0_12px_30px_rgba(43,33,24,0.1)]"
+										className="relative flex flex-1 h-full min-h-0 flex-col justify-between overflow-hidden rounded-2xs border border-paper-border bg-paper-bg shadow-[0_12px_30px_rgba(43,33,24,0.1)]"
 									>
-										{/* Letter Header + Corner Stamp */}
+										{/* header that shows who the letter is from and who the user is */}
 										<header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#dfd2bc] dark:border-slate-800 px-6 pt-6 pb-5 sm:px-8">
 											<div>
 												<p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c6d5d] dark:text-slate-400">
 													FROM {samName.toUpperCase()}
 												</p>
-												<h1 className="mt-1 font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#231a12] dark:text-slate-100">
+												<h1 className="mt-1 font-serif text-3xl sm:text-4xl font-normal tracking-tight text-ink-primary">
 													TO {username.toUpperCase()}
 												</h1>
 											</div>
 
-											{/* Corner Postage Stamp */}
+											{/* includes sam's pfp as a stamp in the top right */}
 											<div
 												aria-hidden="true"
 												className="flex h-20 w-20 shrink-0 rotate-2 items-center justify-center rounded-2xs border border-[#8fa38c] dark:border-emerald-800 bg-[#f3f6f1] dark:bg-slate-800 p-0.75 text-[#465a45] dark:text-emerald-300 shadow-2xs"
@@ -631,14 +917,14 @@ function App() {
 											</div>
 										</header>
 
-										{/* Messages or Initial Mood */}
+										{/* messages displayed in the middle */}
 										{messages.length === 0 ? (
 											<div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-6 px-6 py-8 text-center">
 												<div className="space-y-2">
-													<h2 className="font-serif text-2xl sm:text-3xl text-[#231a12] dark:text-slate-100">
+													<h2 className="font-serif text-2xl sm:text-3xl text-ink-primary">
 														{displayName ? `Welcome, ${displayName}` : `Whenever you're ready, ${username || 'friend'}.`}
 													</h2>
-													<p className="font-serif text-lg sm:text-xl text-[#6e5f50] dark:text-slate-300">
+													<p className="font-serif text-lg sm:text-xl text-ink-secondary">
 														How was your day?
 													</p>
 												</div>
@@ -657,14 +943,8 @@ function App() {
 											/>
 										)}
 
-										{/* Write to Sam Footer Composer */}
+										{/* component containing the input bar */}
 										<div className="shrink-0 border-t border-[#dfd2bc] dark:border-slate-800 px-6 pt-4 pb-6 sm:px-8">
-											<label
-												htmlFor="letter-composer-input"
-												className="mb-2 block font-serif text-xs font-semibold text-[#231a12] dark:text-slate-200"
-											>
-												Write to {samName}
-											</label>
 
 											{listening && (
 												<p role="status" className="pb-2 text-xs text-[#7c3528] dark:text-red-400">

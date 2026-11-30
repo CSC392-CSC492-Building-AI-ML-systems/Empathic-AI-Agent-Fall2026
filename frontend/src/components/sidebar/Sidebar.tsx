@@ -34,7 +34,7 @@ export function Sidebar({
 	userPFP = null,
 }: SidebarProps) {
 
-	// Esc closes the drawer on small screens
+	// esc closes the drawer on small screens
 	useEffect(() => {
 		if (!isOpen) return;
 		const onKey = (e: KeyboardEvent) => {
@@ -74,7 +74,7 @@ export function Sidebar({
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2 px-3 py-1">
 							<HeartIcon />
-							<span className="font-bold text-xl tracking-tight text-gray-900 dark:text-slate-100">chat</span>
+							<span className="font-bold text-xl tracking-tight text-gray-900 dark:text-slate-100">conversations</span>
 						</div>
 						<span className="md:hidden">
 							<IconButton label="Close menu" size="sm" onClick={onClose}>

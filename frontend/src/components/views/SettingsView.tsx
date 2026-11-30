@@ -10,6 +10,7 @@ interface PFPChooserProps {
 	currentPFP: string | null;
 	onSelectPFP?: (src: string | null) => void;
 	resetLabel?: string;
+	uploadsStorageKey?: string;
 }
 
 interface SettingsViewProps {
@@ -41,13 +42,13 @@ const TORN_NOTEBOOK_CLIP =
 
 const NOTEBOOK_PAPER_STYLE = {
 	clipPath: TORN_NOTEBOOK_CLIP,
-	backgroundColor: '#fcf9f2',
+	backgroundColor: 'var(--color-paper-bg)',
 	backgroundImage:
-		'linear-gradient(to right, transparent 42px, rgba(196, 122, 112, 0.32) 42px, rgba(196, 122, 112, 0.32) 43.5px, transparent 43.5px), repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(154, 136, 112, 0.22) 27px, rgba(154, 136, 112, 0.22) 28px)',
+		'linear-gradient(to right, transparent 42px, var(--color-margin-line) 42px, var(--color-margin-line) 43.5px, transparent 43.5px), repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, var(--color-rule-line) 27px, var(--color-rule-line) 28px)',
 };
 
 const FIELD =
-	'flex-1 min-w-0 bg-[#fbf7ee] border border-[#d6c7b0] rounded-xs px-4 py-2 text-sm text-[#2b2118] placeholder-[#8a7967] focus:outline-none focus:border-[#6e4430] focus:ring-2 focus:ring-[#6e4430]/15 transition';
+	'flex-1 min-w-0 bg-paper-bg border border-paper-border rounded-xs px-4 py-2 text-sm text-ink-primary placeholder:text-ink-secondary/70 focus:outline-none focus:border-accent-terracotta focus:ring-2 focus:ring-accent-terracotta/15 transition';
 
 function PFPChooser({
 	title,
@@ -55,7 +56,52 @@ function PFPChooser({
 	currentPFP,
 	onSelectPFP,
 	resetLabel = 'Reset to default icon',
+	uploadsStorageKey,
 }: PFPChooserProps) {
+	const [uploadedPFPs, setUploadedPFPs] = useState<string[]>(() => {
+		const initial: string[] = [];
+		if (uploadsStorageKey) {
+			try {
+				const raw = localStorage.getItem(uploadsStorageKey);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (Array.isArray(parsed)) {
+						for (const item of parsed) {
+							if (typeof item === 'string' && !initial.includes(item)) {
+								initial.push(item);
+							}
+						}
+					}
+				}
+			} catch {
+				// ignore storage errors
+			}
+		}
+		if (
+			currentPFP &&
+			!PFP_PRESETS.some((p) => p.src === currentPFP) &&
+			!initial.includes(currentPFP)
+		) {
+			initial.push(currentPFP);
+		}
+		return initial;
+	});
+
+	useEffect(() => {
+		if (currentPFP && !PFP_PRESETS.some((p) => p.src === currentPFP)) {
+			setUploadedPFPs((prev) => (prev.includes(currentPFP) ? prev : [...prev, currentPFP]));
+		}
+	}, [currentPFP]);
+
+	useEffect(() => {
+		if (!uploadsStorageKey) return;
+		try {
+			localStorage.setItem(uploadsStorageKey, JSON.stringify(uploadedPFPs));
+		} catch {
+			// ignore quota errors
+		}
+	}, [uploadedPFPs, uploadsStorageKey]);
+
 	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
 		if (!file || !file.type.startsWith('image/')) return;
@@ -63,19 +109,30 @@ function PFPChooser({
 		const reader = new FileReader();
 		reader.onload = () => {
 			if (typeof reader.result === 'string') {
-				onSelectPFP?.(reader.result);
+				const dataUrl = reader.result;
+				setUploadedPFPs((prev) => (prev.includes(dataUrl) ? prev : [...prev, dataUrl]));
+				onSelectPFP?.(dataUrl);
 			}
 		};
 		reader.readAsDataURL(file);
 		e.target.value = '';
 	};
 
+	const allOptions = [
+		...PFP_PRESETS,
+		...uploadedPFPs.map((src, index) => ({
+			id: `uploaded-${index}`,
+			label: `Uploaded photo ${index + 1}`,
+			src,
+		})),
+	];
+
 	return (
-		<div className="border-t border-dashed border-[#d8cab4] pt-4 space-y-3">
+		<div className="border-t border-dashed border-paper-border pt-4 space-y-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div>
-					<h2 className="font-serif text-base font-semibold text-[#231a12]">{title}</h2>
-					{description && <p className="text-xs text-[#6c5d4d]">{description}</p>}
+					<h2 className="font-serif text-base font-semibold text-ink-primary">{title}</h2>
+					{description && <p className="text-xs text-ink-secondary">{description}</p>}
 				</div>
 
 				{currentPFP && (
@@ -83,7 +140,7 @@ function PFPChooser({
 						variant="ghost"
 						size="sm"
 						onClick={() => onSelectPFP?.(null)}
-						className="rounded-xs! border border-[#d6c7b0] bg-[#fbf7ee] text-xs text-[#4a3b2d] hover:bg-[#f2eadb]"
+						className="rounded-xs! border border-paper-border bg-paper-bg text-xs text-ink-primary hover:opacity-90"
 					>
 						{resetLabel}
 					</Button>
@@ -91,29 +148,29 @@ function PFPChooser({
 			</div>
 
 			<div className="flex flex-wrap items-center gap-3">
-				{PFP_PRESETS.map((preset) => {
-					const isSelected = currentPFP === preset.src;
+				{allOptions.map((option) => {
+					const isSelected = currentPFP === option.src;
 					return (
 						<button
-							key={preset.id}
+							key={option.id}
 							type="button"
-							onClick={() => onSelectPFP?.(preset.src)}
-							title={preset.label}
-							aria-label={preset.label}
+							onClick={() => onSelectPFP?.(option.src)}
+							title={option.label}
+							aria-label={option.label}
 							aria-pressed={isSelected}
 							className={`p-0.5 rounded-full border-2 cursor-pointer ${PRESS} ${FOCUS} ${
 								isSelected
-									? 'border-[#6e4430] scale-105'
-									: 'border-transparent hover:border-[#c8b79e]'
+									? 'border-accent dark:border-indigo-400 scale-105'
+									: 'border-transparent hover:border-paper-border'
 							}`}
 						>
-							<img src={preset.src} alt={preset.label} className="w-10 h-10 rounded-full object-cover" />
+							<img src={option.src} alt={option.label} className="w-10 h-10 rounded-full object-cover" />
 						</button>
 					);
 				})}
 
 				<label
-					className={`px-3.5 py-1.5 rounded-xs text-xs font-medium border border-[#d6c7b0] bg-[#fbf7ee] text-[#3b2f24] hover:bg-[#f2eadb] cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-[#6e4430]/50 ${PRESS}`}
+					className={`px-3.5 py-1.5 rounded-xs text-xs font-medium border border-paper-border bg-paper-bg text-ink-primary hover:opacity-90 cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-accent-terracotta/50 ${PRESS}`}
 				>
 					Upload image
 					<input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" />
@@ -172,23 +229,23 @@ export function SettingsView({
 			aria-modal="true"
 			aria-labelledby="settings-popup-title"
 			onClick={onBackToChat}
-			className="fixed inset-0 z-50 flex items-center justify-center bg-[#231a12]/45 backdrop-blur-[1px] px-4 py-6"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] px-4 py-6"
 		>
-			{/* Drop shadow container outside clip-path */}
+			
 			<div
 				onClick={(e) => e.stopPropagation()}
-				className="relative w-full max-w-xl drop-shadow-[0_18px_36px_rgba(35,26,18,0.28)]"
+				className="relative w-full max-w-xl drop-shadow-[0_18px_36px_rgba(15,23,42,0.35)]"
 			>
-				{/* Torn Notebook Page */}
+				{/* component that looks like a torn notebook page (popup for settings) */}
 				<div
 					style={NOTEBOOK_PAPER_STYLE}
-					className="max-h-[82vh] overflow-y-auto pl-14 pr-6 py-7 sm:pl-16 sm:pr-8 sm:py-8 text-[#2b2118]"
+					className="max-h-[82vh] overflow-y-auto pl-14 pr-6 py-7 sm:pl-16 sm:pr-8 sm:py-8 text-ink-primary transition-colors duration-200"
 				>
-					{/* Header + Close Box (matches reference popup) */}
-					<div className="flex items-start justify-between gap-4 border-b border-[#d6c7b0] pb-3.5 mb-4">
+					{/* header and button to close the popup */}
+					<div className="flex items-start justify-between gap-4 border-b border-paper-border pb-3.5 mb-4">
 						<h1
 							id="settings-popup-title"
-							className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#231a12]"
+							className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ink-primary"
 						>
 							Settings
 						</h1>
@@ -197,19 +254,19 @@ export function SettingsView({
 							type="button"
 							onClick={onBackToChat}
 							aria-label="Close settings"
-							className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-[#8e6f56] bg-[#fcf9f2] text-lg text-[#3b2f24] shadow-[0_0_0_2px_#fcf9f2,0_0_0_3px_#b79d82] hover:bg-[#f2eadb] ${PRESS} ${FOCUS}`}
+							className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-paper-border bg-paper-bg text-lg text-ink-primary shadow-[0_0_0_2px_var(--color-paper-bg),0_0_0_3px_var(--color-paper-border)] hover:opacity-90 ${PRESS} ${FOCUS}`}
 						>
 							×
 						</button>
 					</div>
 
 					<div className="space-y-4">
-						{/* Dark / Light Mode */}
+						{/* dark light mode toggle */}
 						<div className="flex items-center justify-between gap-4 py-1">
 							<div>
-								<h2 className="font-serif text-base font-semibold text-[#231a12]">Dark / Light mode</h2>
-								<p className="text-xs text-[#6c5d4d]">
-									{isDark ? 'Dark mode enabled.' : 'Light notebook paper enabled.'}
+								<h2 className="font-serif text-base font-semibold text-ink-primary">Dark / Light mode</h2>
+								<p className="text-xs text-ink-secondary">
+									{isDark ? 'Dark mode enabled.' : 'Light mode enabled.'}
 								</p>
 							</div>
 
@@ -219,24 +276,26 @@ export function SettingsView({
 								aria-checked={isDark}
 								aria-label="Dark mode"
 								onClick={onToggleTheme}
-								className={`relative w-12 h-7 rounded-full shrink-0 cursor-pointer transition-colors duration-200 ${FOCUS} ${
-									isDark ? 'bg-[#6e4430]' : 'bg-[#d6c7b0]'
+								className={`relative w-12 h-7 rounded-full shrink-0 cursor-pointer border transition-colors duration-200 motion-reduce:transition-none ${FOCUS} ${
+									isDark
+										? 'bg-indigo-500/80 border-indigo-400/70'
+										: 'bg-[#d6c7b0] border-[#bfa98c]'
 								}`}
 							>
 								<span
-									className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-[#fcf9f2] border border-[#b8a58c] shadow transition-transform duration-200 ${
+									className={`absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-[#fcf9f2] shadow-sm transition-transform duration-200 motion-reduce:transition-none ${
 										isDark ? 'translate-x-5' : 'translate-x-0'
 									}`}
 								/>
 							</button>
 						</div>
 
-						{/* Sam / Agent Name */}
-						<div className="border-t border-dashed border-[#d8cab4] pt-4 space-y-3">
+						{/* component to choose sam's name */}
+						<div className="border-t border-dashed border-paper-border pt-4 space-y-3">
 							<div className="flex flex-wrap items-start justify-between gap-2">
 								<div>
-									<h2 className="font-serif text-base font-semibold text-[#231a12]">Sam name</h2>
-									<p className="text-xs text-[#6c5d4d]">What would you like to call Sam?</p>
+									<h2 className="font-serif text-base font-semibold text-ink-primary">Sam name</h2>
+									<p className="text-xs text-ink-secondary">What would you like to call Sam?</p>
 								</div>
 
 								{samName !== 'Sam' && (
@@ -244,7 +303,7 @@ export function SettingsView({
 										variant="ghost"
 										size="sm"
 										onClick={handleResetName}
-										className="rounded-xs! border border-[#d6c7b0] bg-[#fbf7ee] text-xs text-[#4a3b2d] hover:bg-[#f2eadb]"
+										className="rounded-xs! border border-paper-border bg-paper-bg text-xs text-ink-primary hover:opacity-90"
 									>
 										Reset to default
 									</Button>
@@ -265,33 +324,35 @@ export function SettingsView({
 									type="submit"
 									variant="primary"
 									size="sm"
-									className="rounded-xs! border-[#5d3827]! bg-[#6e4430]! text-[#fcf9f2]! hover:bg-[#5b3726]!"
+									className="rounded-xs! border-[#5d3827]! bg-accent! text-[#fcf9f2]! hover:bg-[#5b3726]! dark:border-slate-500! dark:bg-slate-700! dark:text-slate-100! dark:hover:bg-slate-600!"
 								>
 									Save
 								</Button>
 							</form>
 
 							{savedNotice && (
-								<p role="status" className="text-xs text-[#465a45] font-medium">
+								<p role="status" className="text-xs text-[#465a45] dark:text-emerald-400 font-medium">
 									Now chatting with {nameInput}.
 								</p>
 							)}
 						</div>
 
-						{/* Sam PFP */}
+						{/* sam PFP */}
 						<PFPChooser
 							title="Sam PFP"
 							description="Choose a profile picture for Sam."
 							currentPFP={samPFP}
 							onSelectPFP={onSelectSamPFP}
+							uploadsStorageKey="empathic_ai_uploaded_sam_pfps"
 						/>
 
-						{/* User PFP */}
+						{/* user PFP */}
 						<PFPChooser
 							title="User PFP"
 							description="Choose your profile picture."
 							currentPFP={userPFP}
 							onSelectPFP={onSelectUserPFP}
+							uploadsStorageKey="empathic_ai_uploaded_user_pfps"
 						/>
 					</div>
 				</div>

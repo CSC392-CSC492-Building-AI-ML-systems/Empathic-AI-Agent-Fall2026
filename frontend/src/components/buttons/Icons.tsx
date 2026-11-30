@@ -19,7 +19,7 @@ export const PlusIcon = () => (
 );
 
 export const HeartIcon = () => (
-	<svg className="w-5 h-5 text-purple-600 dark:text-purple-400 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+	<svg className="w-5 h-5 text-icon-primary fill-current" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
 	</svg>
 );
@@ -76,11 +76,23 @@ export const TrashIcon = () => (
 	</svg>
 );
 
-export const SendIcon = () => (
-	<svg {...base}>
-		<path {...stroke} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-	</svg>
-);
+export function SendIcon() {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.9"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className="h-5 w-5"
+			aria-hidden="true"
+		>
+			<path d="M22 2L11 13" />
+			<path d="M22 2L15 22l-4-9-9-4 20-7Z" />
+		</svg>
+	);
+}
 
 export const MoreIcon = () => (
 	<svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">

@@ -14,6 +14,7 @@ const LINED_PAPER_STYLE = {
 	backgroundPosition: '0 0',
 };
 
+// for rendering markdown portions within the backend's response
 const MARKDOWN_COMPONENTS: Components = {
 	p: ({ children }) => <p className="m-0 leading-7">{children}</p>,
 	h1: ({ children }) => <h3 className="m-0 text-lg font-semibold leading-7">{children}</h3>,
@@ -30,22 +31,24 @@ const MARKDOWN_COMPONENTS: Components = {
 			{children}
 		</blockquote>
 	),
-	hr: () => <hr className="my-0 border-[#dfd2bc] dark:border-slate-700" />,
+	hr: () => <div aria-hidden="true" className="h-7 flex items-center"><hr className="w-full border-[#dfd2bc] dark:border-slate-700" /></div>,
 	table: ({ children }) => (
 		<div className="overflow-x-auto my-0">
-			<table className="text-sm leading-7 border-collapse">{children}</table>
+			<table className="w-full text-sm leading-6.75 border-collapse">{children}</table>
 		</div>
 	),
 	th: ({ children }) => (
-		<th className="border border-[#dfd2bc] dark:border-slate-700 px-3 py-0.5 text-left font-semibold">
+		<th className="h-7 box-border border border-[#dfd2bc] dark:border-slate-700 px-3 py-0 text-left font-semibold leading-6.75">
 			{children}
 		</th>
 	),
 	td: ({ children }) => (
-		<td className="border border-[#dfd2bc] dark:border-slate-700 px-3 py-0.5">{children}</td>
+		<td className="h-7 box-border border border-[#dfd2bc] dark:border-slate-700 px-3 py-0 leading-6.75">
+			{children}
+		</td>
 	),
 	pre: ({ children }) => (
-		<pre className="m-0 px-3 py-1 rounded-xs bg-[#f3ecdc]/80 dark:bg-slate-900 overflow-x-auto text-sm leading-7 font-mono">
+		<pre className="m-0 px-3 py-3.5 rounded-xs bg-[#f3ecdc]/80 dark:bg-slate-900 overflow-x-auto text-sm leading-7 font-mono">
 			{children}
 		</pre>
 	),
@@ -62,20 +65,22 @@ const MARKDOWN_COMPONENTS: Components = {
 			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
-			className="text-[#495c47] dark:text-indigo-300 underline underline-offset-2 hover:opacity-80"
+			className="text-accent-sage underline underline-offset-2 hover:opacity-80"
 		>
 			{children}
 		</a>
 	),
 };
 
-interface StampAvatarProps {
+interface StampPFPProps {
 	src: string | null;
 	alt: string;
 	isBot: boolean;
 }
 
-function StampAvatar({ src, alt, isBot }: StampAvatarProps) {
+// the user/sam's pfp in the form of a stamp
+// which is a square slightly rotated
+function StampPFP({ src, alt, isBot }: StampPFPProps) {
 	return (
 		<span
 			className={`inline-flex h-15 w-15 shrink-0 rotate-9 items-center justify-center rounded-2xs border p-0.75 shadow-2xs ${
@@ -129,17 +134,18 @@ export function ChatBubble({
 
 	return (
 		<div
+			// when clicked show the menu that include copy msg and branch off to new chat
 			onContextMenu={onContextMenu}
 			style={LINED_PAPER_STYLE}
 			className="animate-message-in group grid grid-cols-[128px_1fr_128px] sm:grid-cols-[152px_1fr_152px] items-stretch transition-colors hover:bg-[#f7f1e3]/45 dark:hover:bg-slate-800/25"
 		>
-			{/* Left Column: Full-height sideline + Sam Stamp & Name */}
+			{/* leftmost part that contains sam's name and pfp */}
 			<div className="h-full flex flex-col justify-start border-r border-[#dfd2bc] dark:border-slate-800/80 px-3 pt-1">
 				{isBot && (
 					<>
 						<div className="flex items-center gap-2 leading-7">
-							<StampAvatar src={samPFP} alt={speakerLabel} isBot={true} />
-							<span className="truncate font-handwriting text-sm font-normal py-0.5 leading-7 text-[#231a12] dark:text-slate-100">
+							<StampPFP src={samPFP} alt={speakerLabel} isBot={true} />
+							<span className="truncate font-handwriting text-sm font-normal py-0.5 leading-7 text-ink-primary">
 								{speakerLabel}
 							</span>
 						</div>
@@ -157,9 +163,9 @@ export function ChatBubble({
 				)}
 			</div>
 
-			{/* Center Column: Equal 28px Ruled Line Cadence */}
+			{/* middle part that will contain all the chat bubbles in letter form */}
 			<div
-				className={`min-w-0 px-4 py-0 font-serif text-[17px] leading-7 text-[#231a12] dark:text-slate-100 ${
+				className={`min-w-0 px-4 py-0 font-serif text-[17px] leading-7 text-ink-primary ${
 					isBot ? 'text-left' : 'text-right'
 				}`}
 			>
@@ -174,15 +180,15 @@ export function ChatBubble({
 				)}
 			</div>
 
-			{/* Right Column: Full-height sideline + User Name & Stamp */}
+			{/* right part that contains the user's name and pfp */}
 			<div className="h-full flex flex-col items-end justify-start border-l border-[#dfd2bc] dark:border-slate-800/80 px-3 pt-1 text-right">
 				{!isBot && (
 					<>
 						<div className="flex items-center justify-end gap-2 leading-7">
-							<span className="truncate font-handwriting text-sm font-normal py-0.5 leading-7 text-[#231a12] dark:text-slate-100">
+							<span className="truncate font-handwriting text-sm font-normal py-0.5 leading-7 text-ink-primary">
 								{speakerLabel}
 							</span>
-							<StampAvatar src={userPFP} alt={speakerLabel} isBot={false} />
+							<StampPFP src={userPFP} alt={speakerLabel} isBot={false} />
 						</div>
 						<div className="flex items-center justify-end gap-1 text-xs leading-7 text-[#7c6d5d] dark:text-slate-400">
 							{formattedTime && <span>{formattedTime}</span>}

@@ -15,13 +15,28 @@ interface PastChatsViewProps {
 const SEARCH_THRESHOLD = 5;
 
 const AIRMAIL_STRIPE =
-	'repeating-linear-gradient(90deg, #7c3528 0px, #7c3528 10px, #f7f1e3 10px, #f7f1e3 16px, #465a45 16px, #465a45 26px, #f7f1e3 26px, #f7f1e3 32px)';
+	'repeating-linear-gradient(90deg, #7c3528 0px, #7c3528 10px, var(--color-paper-bg, #f7f1e3) 10px, var(--color-paper-bg, #f7f1e3) 16px, #465a45 16px, #465a45 26px, var(--color-paper-bg, #f7f1e3) 26px, var(--color-paper-bg, #f7f1e3) 32px)';
+
+type SessionWithTimestamps = ChatSession & {
+	last_message_at?: string | null;
+	last_message_timestamp?: string;
+	lastMessageAt?: string;
+	lastMessageTimestamp?: string;
+	updated_at?: string;
+	created_at?: string;
+	timestamp?: string;
+};
 
 function parseSessionDate(session: ChatSession): Date | null {
+	const s = session as SessionWithTimestamps;
 	const raw =
-		(session as { updated_at?: string; created_at?: string; timestamp?: string }).updated_at ??
-		(session as { created_at?: string; timestamp?: string }).created_at ??
-		(session as { timestamp?: string }).timestamp;
+		s.last_message_at ??
+		s.last_message_timestamp ??
+		s.lastMessageAt ??
+		s.lastMessageTimestamp ??
+		s.updated_at ??
+		s.created_at ??
+		s.timestamp;
 	if (!raw) return null;
 	const parsed = new Date(raw);
 	return Number.isNaN(parsed.getTime()) ? null : parsed;
@@ -91,6 +106,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 		return `What did you notice when you reflected on "${activeSession.session_name || 'this conversation'}"?`;
 	}, [activeSession]);
 
+	// animation to have the past chat fly out to the side
 	const launchLetterFromCabinet = (sessionId: string) => {
 		if (leaveTimerRef.current !== null) {
 			window.clearTimeout(leaveTimerRef.current);
@@ -104,7 +120,6 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 		setHasLanded(false);
 		setFlightKey((k) => k + 1);
 
-		// Start half-transparent overlapping the cabinet on frame 1, then fly to the right card on frame 2
 		rafRef.current = window.requestAnimationFrame(() => {
 			rafRef.current = window.requestAnimationFrame(() => {
 				setHasLanded(true);
@@ -112,6 +127,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 		});
 	};
 
+	// animation to have the past chat fly back to the box
 	const scheduleRetractToCabinet = () => {
 		if (confirmingId) return;
 		if (leaveTimerRef.current !== null) {
@@ -126,17 +142,17 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 	let lastMonthLabel: string | null = 'November 2026';
 
 	return (
-		<div className="min-h-full w-full bg-[#f7f3ea] text-[#2b2118] px-6 py-7 lg:px-10">
+		<div className="min-h-full w-full bg-desk-bg text-ink-primary px-6 py-7 lg:px-10 transition-colors duration-200">
 			<div className="mx-auto max-w-6xl">
-				{/* Top Bar: Helper Prompt + Search */}
+				{/* tell the user what to do and the search bar */}
 				<div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-					<p className="text-sm text-[#6b5c4d]">
-						Hover over a filed letter to preview it. Click to read.
+					<p className="text-sm text-ink-secondary">
+						Hover over a previous conversation to preview it. Click to read.
 					</p>
 
 					{!isLoading && sessions && sessions.length >= SEARCH_THRESHOLD && (
 						<div className="relative w-full sm:w-64">
-							<span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8a7968]">
+							<span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-secondary">
 								<SearchIcon />
 							</span>
 							<input
@@ -145,39 +161,39 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 								onChange={(e) => setQuery(e.target.value)}
 								placeholder="Find a conversation"
 								aria-label="Find a conversation"
-								className="w-full rounded-md border border-[#d8ccb8] bg-[#fbf8f2] py-2 pl-10 pr-3.5 text-sm text-[#2b2118] placeholder-[#8c7d6d] shadow-2xs transition focus:border-[#4b5d47] focus:outline-none focus:ring-2 focus:ring-[#4b5d47]/20"
+								className="w-full rounded-md border border-paper-border bg-paper-bg py-2 pl-10 pr-3.5 text-sm text-ink-primary placeholder:text-ink-secondary/70 shadow-2xs transition focus:border-[#4b5d47] dark:focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-[#4b5d47]/20 dark:focus:ring-indigo-400/20"
 							/>
 						</div>
 					)}
 				</div>
 
-				{/* Main Stage */}
+				{/* main component that contains all of the past chats */}
 				{isLoading ? (
 					<div className="grid grid-cols-1 gap-8 lg:grid-cols-12" role="status" aria-busy="true">
 						<span className="sr-only">Loading your chats</span>
-						<div className="h-105 rounded-xl border-2 border-[#4d311d] bg-[#664126]/80 animate-pulse lg:col-span-5" />
-						<div className="h-85 rounded-md border border-[#dfd4c0] bg-[#fcf9f2] animate-pulse lg:col-span-7" />
+						<div className="h-105 rounded-xl border-2 border-[#4d311d] dark:border-slate-700 bg-accent-walnut/80 animate-pulse lg:col-span-5" />
+						<div className="h-85 rounded-md border border-paper-border bg-paper-bg animate-pulse lg:col-span-7" />
 					</div>
 				) : !sessions || sessions.length === 0 ? (
-					<div className="rounded-xl border border-[#dfd4c0] bg-[#fcf9f2] p-10 text-center shadow-sm">
-						<p className="font-serif text-xl font-semibold text-[#2b2118]">No filed letters yet</p>
-						<p className="mt-2 text-sm text-[#6b5c4d]">
-							Once you start talking with Sam, your conversations will appear here.
+					<div className="rounded-xl border border-paper-border bg-paper-bg p-10 text-center shadow-sm">
+						<p className="font-serif text-xl font-semibold text-ink-primary">No previous letters yet</p>
+						<p className="mt-2 text-sm text-ink-secondary">
+							Once you start talking, your conversations will appear here.
 						</p>
 					</div>
 				) : visibleSessions.length === 0 ? (
-					<div className="rounded-xl border border-[#dfd4c0] bg-[#fcf9f2] p-8 text-center">
-						<p className="text-sm text-[#6b5c4d]">
+					<div className="rounded-xl border border-paper-border bg-paper-bg p-8 text-center">
+						<p className="text-sm text-ink-secondary">
 							No conversations match &ldquo;{query.trim()}&rdquo;. Try another word.
 						</p>
 					</div>
 				) : (
 					<div className="relative flex flex-col items-start lg:flex-row lg:items-center">
-						{/* Left: Wooden Filed Letters Cabinet */}
-						<div className="relative z-20 w-full max-w-md shrink-0 rounded-xl border-[3px] border-[#492e1b] bg-[#664126] p-3.5 shadow-[0_12px_26px_rgba(43,33,24,0.22),4px_4px_0_#53341e]">
-							<div className="mb-2.5 flex items-baseline justify-between px-1 text-[#f6eee0]">
+						{/* the cabinet looking component that contains all of the letters which are the past chats */}
+						<div className="relative z-20 w-full max-w-md shrink-0 rounded-xl border-[3px] border-[#492e1b] dark:border-slate-700 bg-accent-walnut p-3.5 shadow-[0_12px_26px_rgba(43,33,24,0.22),4px_4px_0_#53341e] dark:shadow-[0_12px_26px_rgba(2,6,23,0.5),4px_4px_0_#1e293b]">
+							<div className="mb-2.5 flex items-baseline justify-between px-1 text-[#f6eee0] dark:text-slate-100">
 								<h1 className="font-serif text-xl font-medium tracking-tight">Filed letters</h1>
-								<span className="text-xs text-[#dccab2]">
+								<span className="text-xs text-[#dccab2] dark:text-slate-400">
 									{visibleSessions.length}{' '}
 									{visibleSessions.length === 1 ? 'conversation' : 'conversations'}
 								</span>
@@ -186,7 +202,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 							<div
 								role="listbox"
 								aria-label="Filed conversations"
-								className="max-h-97.5 space-y-2.5 overflow-y-auto overflow-x-visible rounded-md bg-[#3c2414] p-3 pr-2.5 shadow-inner"
+								className="max-h-97.5 space-y-2.5 overflow-y-auto overflow-x-visible rounded-md bg-accent-walnut-dark p-3 pr-2.5 shadow-inner"
 							>
 								{visibleSessions.map((session, idx) => {
 									const dateObj = parseSessionDate(session);
@@ -200,7 +216,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 									return (
 										<div key={session.session_id} className="space-y-1.5">
 											{showMonthHeader && (
-												<div className="pt-0.5 text-xs font-semibold text-[#dfd0ba]">
+												<div className="pt-0.5 text-xs font-semibold text-[#dfd0ba] dark:text-slate-400">
 													{monthLabel}
 												</div>
 											)}
@@ -226,13 +242,13 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 												}}
 												className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-sm border px-3.5 py-2.5 text-left transition-transform duration-200 ease-out ${PRESS} ${FOCUS} ${
 													isHovered
-														? 'z-30 translate-x-2 border-[#b8a68e] bg-[#78634d]/95 text-[#231a12] shadow-lg'
-														: 'z-10 translate-x-0 border-[#dfd2bc] bg-[#f8f2e4] text-[#2b2118] hover:border-[#c8b89e] hover:bg-[#fbf7ee]'
+														? 'z-30 translate-x-2 border-[#b8a68e] dark:border-slate-500 bg-[#78634d]/95 dark:bg-slate-700 text-ink-primary shadow-lg'
+														: 'z-10 translate-x-0 border-paper-border bg-paper-bg text-ink-primary hover:border-[#c8b89e] dark:hover:border-slate-500'
 												}`}
 												style={{
 													backgroundImage: isHovered
 														? undefined
-														: `${AIRMAIL_STRIPE}, linear-gradient(#f8f2e4, #f8f2e4)`,
+														: `${AIRMAIL_STRIPE}, linear-gradient(var(--color-paper-bg, #f8f2e4), var(--color-paper-bg, #f8f2e4))`,
 													backgroundSize: '100% 6px, 100% 100%',
 													backgroundRepeat: 'no-repeat',
 												}}
@@ -244,7 +260,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 												<div className="flex shrink-0 items-center gap-2">
 													<span
 														className={`text-xs ${
-															isHovered ? 'text-[#3f3226]' : 'text-[#7c6d5d]'
+															isHovered ? 'text-[#3f3226] dark:text-slate-200' : 'text-ink-secondary'
 														}`}
 													>
 														{formatShortDate(dateObj, idx)}
@@ -272,36 +288,34 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 								})}
 							</div>
 
-							{/* Brass Drawer Pull Handle */}
+							{/* bottom of the cabinet looking component that acts as a bar */}
 							<div className="mt-3 flex justify-center">
 								<div
 									aria-hidden="true"
-									className="h-3.5 w-16 rounded-full border border-[#8e6a32] bg-linear-to-b from-[#d8b46c] via-[#b88e46] to-[#8d682b] shadow-sm"
+									className="h-3.5 w-16 rounded-full border border-[#8e6a32] dark:border-slate-500 bg-linear-to-b from-[#d8b46c] via-accent-brass to-[#8d682b] dark:from-slate-400 dark:via-slate-500 dark:to-slate-700 shadow-sm"
 								/>
 							</div>
 						</div>
 
-						{/* Right Slot: Correspondence Desk Idle Card + Flying Letter Sheet */}
+						{/* where the letters will fly to once being hovered over */}
 						<div className="relative mt-6 w-full max-w-2xl lg:mt-0 lg:ml-8">
-							{/* Default / Resting Desk Card when not flying out */}
 							<div
 								aria-hidden={Boolean(activeSession)}
 								className={`transition-opacity duration-200 ${
 									activeSession ? 'pointer-events-none opacity-0' : 'opacity-100'
 								}`}
 							>
-								<div className="rounded-xs border border-[#dcd0ba] bg-[#fcf9f2] p-3 shadow-[0_8px_22px_rgba(43,33,24,0.08)]">
-									<div className="flex h-64 w-full flex-col justify-end overflow-hidden rounded-xs bg-linear-to-br from-[#e7d6be] via-[#d7be9e] to-[#b9966d] p-6">
-										<div className="rounded-xs border border-[#e8dcc7]/80 bg-[#fbf6ec]/90 px-4 py-2.5 backdrop-blur-2xs">
-											<p className="font-serif text-lg text-[#2b2118]">
-												From the correspondence desk
+								<div className="rounded-xs border border-paper-border bg-paper-bg p-3 shadow-[0_8px_22px_rgba(43,33,24,0.08)]">
+									<div className="flex h-64 w-full flex-col justify-end overflow-hidden rounded-xs bg-linear-to-br from-[#e7d6be] via-[#d7be9e] to-[#b9966d] dark:from-slate-800 dark:via-slate-800/90 dark:to-slate-900 p-6">
+										<div className="rounded-xs border border-paper-border bg-paper-bg/90 px-4 py-2.5 backdrop-blur-2xs">
+											<p className="font-serif text-lg text-ink-primary">
+												Take a look at your past conversations...
 											</p>
 										</div>
 									</div>
 								</div>
 							</div>
 
-							{/* Letter Sheet Flying Out From Cabinet (half-transparent in flight -> solid on arrival) */}
 							{activeSession && (
 								<div
 									key={`${activeSession.session_id}-${flightKey}`}
@@ -319,59 +333,55 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 											: '-translate-x-44 scale-[0.97] opacity-50'
 									}`}
 								>
-									{/* Stacked bottom sheet */}
 									<div
 										aria-hidden="true"
-										className="pointer-events-none absolute inset-x-2 top-2 -bottom-2 rounded-xs border border-[#dcd0ba] bg-[#f3ecdc] shadow-xs"
+										className="pointer-events-none absolute inset-x-2 top-2 -bottom-2 rounded-xs border border-paper-border bg-paper-alt shadow-xs"
 									/>
 
 									<article
-										className="relative overflow-hidden rounded-xs border border-[#dcd0ba] bg-[#fcf9f2] px-7 pb-7 pt-8 shadow-[0_14px_30px_rgba(43,33,24,0.14)] sm:px-9"
+										className="relative overflow-hidden rounded-xs border border-paper-border bg-paper-bg px-7 pb-7 pt-8 shadow-[0_14px_30px_rgba(43,33,24,0.14)] sm:px-9"
 										style={{
-											backgroundImage: `${AIRMAIL_STRIPE}, linear-gradient(#fcf9f2, #fcf9f2)`,
+											backgroundImage: `${AIRMAIL_STRIPE}, linear-gradient(var(--color-paper-bg, #fcf9f2), var(--color-paper-bg, #fcf9f2))`,
 											backgroundSize: '100% 6px, 100% 100%',
 											backgroundRepeat: 'no-repeat',
 										}}
 									>
-										{/* Sender Stamp + Date */}
 										<div className="mb-6 flex items-center justify-between gap-4">
 											<div className="flex items-center gap-3">
 												<div
 													aria-hidden="true"
-													className="flex h-9 w-9 items-center justify-center border border-dashed border-[#465a45] bg-[#4b5e49] font-serif text-base italic text-[#f6f1e5]"
+													className="flex h-9 w-9 items-center justify-center border border-dashed border-[#465a45] dark:border-emerald-600 bg-[#4b5e49] dark:bg-emerald-950 font-serif text-base italic text-[#f6f1e5] dark:text-emerald-200"
 												>
 													S
 												</div>
-												<span className="text-xs font-medium text-[#6f6050]">Sam to you</span>
+												<span className="text-xs font-medium text-ink-secondary">Sam to you</span>
 											</div>
 
-											<time className="text-xs text-[#7c6d5d]">
+											<time className="text-xs text-ink-secondary">
 												{formatFullDate(parseSessionDate(activeSession), activeIndex)}
 											</time>
 										</div>
 
-										{/* Letter Title & Excerpt */}
-										<h2 className="font-serif text-3xl font-normal leading-tight text-[#231a12] sm:text-4xl">
+										<h2 className="font-serif text-3xl font-normal leading-tight text-ink-primary sm:text-4xl">
 											{activeSession.session_name || 'Untitled conversation'}
 										</h2>
 
-										<p className="mt-4 max-w-xl text-base leading-relaxed text-[#5e5042]">
+										<p className="mt-4 max-w-xl text-base leading-relaxed text-ink-secondary">
 											{previewSnippet}
 										</p>
 
-										{/* Actions: Read conversation + Put back */}
 										<div className="mt-7 flex flex-wrap items-center gap-3">
 											<Button
 												variant="primary"
 												onClick={() => onSelectChat(activeSession)}
-												className="rounded-xs! border-[#3f503d]! bg-[#495c47]! px-5 py-2.5 text-sm font-medium text-[#f8f5ed]! hover:bg-[#3d4e3b]!"
+												className="rounded-xs! border-[#3f503d]! bg-accent-sage! px-5 py-2.5 text-sm font-medium text-[#f8f5ed]! hover:opacity-90!"
 											>
 												Read conversation
 											</Button>
 
 											{confirmingId === activeSession.session_id ? (
 												<div className="flex flex-wrap items-center gap-2">
-													<span className="text-xs text-[#7c3528]">Delete this letter?</span>
+													<span className="text-xs text-[#7c3528] dark:text-red-400">Delete this letter?</span>
 													<Button
 														variant="primary"
 														size="sm"
@@ -395,7 +405,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 												<Button
 													variant="ghost"
 													onClick={() => setConfirmingId(activeSession.session_id)}
-													className="rounded-xs! border border-[#d6c9b4] bg-[#fbf8f2] px-4 py-2.5 text-sm font-medium text-[#3b2f24] hover:bg-[#f2eadb]"
+													className="rounded-xs! border border-paper-border bg-paper-alt px-4 py-2.5 text-sm font-medium text-ink-primary hover:opacity-90"
 												>
 													Put back
 												</Button>

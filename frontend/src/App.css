@@ -50,4 +50,37 @@ html { scrollbar-width: thin; scrollbar-color: rgb(156 163 175 / 0.5) transparen
 
 @theme {
 	--font-handwriting: 'Homemade Apple', cursive;
+	/* light mode colours */
+	--color-desk-bg: #f3ebd8;
+	--color-paper-bg: #fffdf9;
+	--color-paper-alt: #efe5d0;
+	--color-ink-primary: #231a12;
+	--color-ink-secondary: #6e5f50;
+	--color-paper-border: #d6c8b0;
+	--color-rule-line: rgba(168, 148, 122, 0.28);
+	--color-margin-line: rgba(196, 122, 112, 0.32);
+	--color-accent-walnut: #664126;
+	--color-accent-walnut-dark: #3c2414;
+	--color-accent-brass: #b88e46;
+	--color-accent-terracotta: #6e4430;
+	--color-accent-sage: #495c47;
+	--color-icon-primary: #7c3528;
+}
+
+.dark {
+	/* dark mode colours */
+	--color-desk-bg: #0f172a;
+	--color-paper-bg: #1e293b;
+	--color-paper-alt: #162032;
+	--color-ink-primary: #f1f5f9;
+	--color-ink-secondary: #94a3b8;
+	--color-paper-border: #334155;
+	--color-rule-line: rgba(148, 163, 184, 0.16);
+	--color-margin-line: rgba(248, 113, 113, 0.22);
+	--color-accent-walnut: #172033;
+	--color-accent-walnut-dark: #0b1120;
+	--color-accent-brass: #94a3b8;
+	--color-accent-terracotta: #8a4b38;
+	--color-accent-sage: #4d6b53;
+	--color-icon-primary: #94a3b8;
 }

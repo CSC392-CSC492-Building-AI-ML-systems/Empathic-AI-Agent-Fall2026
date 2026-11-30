@@ -19,21 +19,69 @@ interface MenuState { x: number; y: number; index: number }
 
 const MENU_WIDTH = 192;
 
+const THREAD_GRID_COLS =
+	'grid-cols-[128px_minmax(0,1fr)_128px] sm:grid-cols-[152px_minmax(0,1fr)_152px]';
+
 const SINGLE_SPACER_STYLE = {
 	backgroundImage:
-		'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(168, 148, 122, 0.28) 27px, rgba(168, 148, 122, 0.28) 28px)',
+		'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, var(--color-rule-line) 27px, var(--color-rule-line) 28px)',
 	backgroundPosition: '0 0',
 };
 
+function parseMessageDate(timestamp?: string): Date | null {
+	if (!timestamp) return null;
+	const parsed = new Date(timestamp);
+	return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+	return (
+		a.getFullYear() === b.getFullYear() &&
+		a.getMonth() === b.getMonth() &&
+		a.getDate() === b.getDate()
+	);
+}
+
+// for the date dividing similar to what discord does
+function formatDayDividerLabel(date: Date): string {
+	return date.toLocaleDateString('en-US', {
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric',
+	});
+}
+
+function DateDivider({ label }: { label: string }) {
+	return (
+		<div
+			role="separator"
+			aria-label={label}
+			style={SINGLE_SPACER_STYLE}
+			className={`h-7 w-full grid ${THREAD_GRID_COLS} items-stretch`}
+		>
+			<div className="h-full border-r border-[#dfd2bc] dark:border-slate-800/80" />
+
+			<div className="relative flex h-full min-w-0 w-full items-center justify-center border-b border-[#dfd2bc] dark:border-slate-800/80 px-4">
+				<span className="bg-paper-bg px-2 text-[11px] font-semibold leading-none tracking-wide text-[#7c6d5d] dark:text-slate-400">
+					{label}
+				</span>
+			</div>
+
+			<div className="h-full border-l border-[#dfd2bc] dark:border-slate-800/80" />
+		</div>
+	);
+}
+
+// have a single space between each of the msgs so it's not too crowded
 function SingleRuledLineSpacer() {
 	return (
 		<div
 			aria-hidden="true"
 			style={SINGLE_SPACER_STYLE}
-			className="h-7 grid grid-cols-[128px_1fr_128px] sm:grid-cols-[152px_1fr_152px] items-stretch"
+			className={`h-7 w-full grid ${THREAD_GRID_COLS} items-stretch`}
 		>
 			<div className="h-full border-r border-[#dfd2bc] dark:border-slate-800/80" />
-			<div className="h-full" />
+			<div className="h-full min-w-0 w-full" />
 			<div className="h-full border-l border-[#dfd2bc] dark:border-slate-800/80" />
 		</div>
 	);
@@ -76,7 +124,8 @@ export function ChatThread({
 		e.preventDefault();
 		if (e.type === 'contextmenu') {
 			setMenu({ x: e.clientX, y: e.clientY, index });
-		} else {
+		} 
+		else {
 			const rect = e.currentTarget.getBoundingClientRect();
 			setMenu({ x: rect.right - MENU_WIDTH, y: rect.bottom + 4, index });
 		}
@@ -113,37 +162,49 @@ export function ChatThread({
 			ref={containerRef}
 			role="log"
 			aria-live="polite"
-			className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-0"
+			className="flex-1 min-h-0 w-full overflow-y-auto px-5 sm:px-8 py-0"
 		>
-			<div className="min-h-full flex flex-col">
-				{messages.map((msg, index) => (
-					<Fragment key={msg.id}>
-						<ChatBubble
-							sender={msg.sender}
-							text={msg.text}
-							timestamp={msg.timestamp}
-							samPFP={samPFP}
-							userPFP={userPFP}
-							samName={samName}
-							username={username}
-							onContextMenu={onBranch ? (e) => openMenu(e, index) : undefined}
-							onMenuClick={onBranch ? (e) => openMenu(e, index) : undefined}
-						/>
-						{(index < messages.length - 1 || isTyping) && <SingleRuledLineSpacer />}
-					</Fragment>
-				))}
+			<div className="min-h-full w-full flex flex-col">
+				{messages.map((msg, index) => {
+					const currentDate = parseMessageDate(msg.timestamp);
+					const prevDate =
+						index > 0 ? parseMessageDate(messages[index - 1].timestamp) : null;
+
+					const showDayDivider =
+						Boolean(currentDate) &&
+						(index === 0 || !prevDate || !isSameCalendarDay(currentDate!, prevDate));
+
+					return (
+						<Fragment key={msg.id}>
+							{showDayDivider && currentDate && (
+								<DateDivider label={formatDayDividerLabel(currentDate)} />
+							)}
+							<ChatBubble
+								sender={msg.sender}
+								text={msg.text}
+								timestamp={msg.timestamp}
+								samPFP={samPFP}
+								userPFP={userPFP}
+								samName={samName}
+								username={username}
+								onContextMenu={onBranch ? (e) => openMenu(e, index) : undefined}
+								onMenuClick={onBranch ? (e) => openMenu(e, index) : undefined}
+							/>
+							{(index < messages.length - 1 || isTyping) && <SingleRuledLineSpacer />}
+						</Fragment>
+					);
+				})}
 
 				{isTyping && <AgentThinking name={samName} />}
 
-				{/* Extends full-height ruled lines + left/right sidelines down to the bottom of the thread */}
 				<div
 					aria-hidden="true"
 					style={SINGLE_SPACER_STYLE}
-					className="flex-1 min-h-12 grid grid-cols-[128px_1fr_128px] sm:grid-cols-[152px_1fr_152px] items-stretch"
+					className={`flex-1 min-h-12 w-full grid ${THREAD_GRID_COLS} items-stretch`}
 				>
 					<div className="h-full border-r border-[#dfd2bc] dark:border-slate-800/80" />
-					<div className="h-full" />
-					<div className="h-full border-l border-[rgb(223,210,188)] dark:border-slate-800/80" />
+					<div className="h-full min-w-0 w-full" />
+					<div className="h-full border-l border-[#dfd2bc] dark:border-slate-800/80" />
 				</div>
 			</div>
 
@@ -159,7 +220,7 @@ export function ChatThread({
 			{toast && (
 				<div
 					role="status"
-					className="animate-toast-in fixed bottom-28 left-1/2 z-50 -translate-x-1/2 px-4 py-2 rounded-xs bg-[#231a12] text-[#fcf9f2] dark:bg-slate-100 dark:text-slate-900 text-sm font-medium shadow-lg"
+					className="animate-toast-in fixed bottom-28 left-1/2 z-50 -translate-x-1/2 px-4 py-2 rounded-xs bg-ink-primary text-paper-bg dark:bg-slate-100 dark:text-slate-900 text-sm font-medium shadow-lg"
 				>
 					{toast}
 				</div>

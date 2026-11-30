@@ -22,9 +22,9 @@ export interface ChatMessage {
 }
 
 export interface ChatSession {
-  session_id: string;
-  session_name: string;
-  created_at?: string;
+	session_id: string;
+	session_name: string;
+	last_message_at?: string | null;
 }
 
 // what the backend returns for a past chat

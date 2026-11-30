@@ -16,7 +16,8 @@ interface LoginViewProps {
 
 const GREETING = "Hi, I'm Sam. would you like to login or create an account?";
 
-const AIRMAIL_STRIPE =
+// imitate top stripe of a letter
+const STRIPE =
 	'repeating-linear-gradient(90deg, #7c3528 0px, #7c3528 10px, #f7f1e3 10px, #f7f1e3 16px, #465a45 16px, #465a45 26px, #f7f1e3 26px, #f7f1e3 32px)';
 
 export function LoginView({ onLoginSuccess }: LoginViewProps) {
@@ -347,17 +348,17 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 					className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-sm border border-[#d6c8b0] bg-[#efe5d0] shadow-xs"
 				/>
 
-				{/* Main Mail Card Container */}
+				{/* mail looking component */}
 				<section
-					aria-label="Sam correspondence sign in"
+					aria-label="sam sign in"
 					className="relative flex max-h-[82vh] flex-col overflow-hidden rounded-sm border border-[#d6c8b0] bg-[#fcf9f2] shadow-[0_14px_34px_rgba(43,33,24,0.12)]"
 					style={{
-						backgroundImage: `${AIRMAIL_STRIPE}, linear-gradient(#fcf9f2, #fcf9f2)`,
+						backgroundImage: `${STRIPE}, linear-gradient(#fcf9f2, #fcf9f2)`,
 						backgroundSize: '100% 6px, 100% 100%',
 						backgroundRepeat: 'no-repeat'
 					}}
 				>
-					{/* Mail Card Header */}
+					{/* top part of mail component that contains the header */}
 					<header className="flex shrink-0 items-center justify-between gap-4 border-b border-dashed border-[#dfd3be] px-6 pb-4 pt-6 sm:px-7">
 						<div className="flex items-center gap-3.5">
 							<div
@@ -399,7 +400,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 						)}
 					</header>
 
-					{/* Chat Thread + Action / Input Area */}
+					{/* chat thread component where the user can have inputs to login/signup */}
 					<div className="flex-1 flex flex-col h-full justify-between overflow-hidden">
 						<ChatThread messages={messages} isTyping={isTyping} onBranch={undefined} />
 
