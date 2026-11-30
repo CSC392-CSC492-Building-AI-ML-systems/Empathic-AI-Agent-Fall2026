@@ -10,10 +10,10 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 
 RUN groupadd --system app && useradd --system --gid app app
 
-COPY src/ ./src/
+COPY --chown=app:app src/ ./src/
 
 USER app
 
 EXPOSE 8000
 
-CMD ["fastapi", "dev", "src/main.py", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
