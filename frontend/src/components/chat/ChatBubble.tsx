@@ -137,7 +137,7 @@ export function ChatBubble({
 			// when clicked show the menu that include copy msg and branch off to new chat
 			onContextMenu={onContextMenu}
 			style={LINED_PAPER_STYLE}
-			className="animate-message-in group grid grid-cols-[128px_1fr_128px] sm:grid-cols-[152px_1fr_152px] items-stretch transition-colors hover:bg-[#f7f1e3]/45 dark:hover:bg-slate-800/25"
+			className="animate-message-in group grid grid-cols-[128px_minmax(0,1fr)_128px] sm:grid-cols-[152px_minmax(0,1fr)_152px] items-stretch transition-colors hover:bg-[#f7f1e3]/45 dark:hover:bg-slate-800/25"
 		>
 			{/* leftmost part that contains sam's name and pfp */}
 			<div className="h-full flex flex-col justify-start border-r border-[#dfd2bc] dark:border-slate-800/80 px-3 pt-1">

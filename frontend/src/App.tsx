@@ -69,8 +69,7 @@ function writeStoredString(key: string, value: string | null) {
 	try {
 		if (value === null) {
 			localStorage.removeItem(key);
-		} 
-		else {
+		} else {
 			localStorage.setItem(key, value);
 		}
 	} catch {
@@ -134,7 +133,6 @@ function App() {
 	const isTyping = threadsByKey[activeThreadKey]?.isTyping ?? false;
 
 	// helpers for thread or session state
-	// update the messages for a thread
 	const setThreadMessages = (key: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => {
 		setThreadsByKey((prev) => {
 			const current = prev[key] ?? { messages: [], isTyping: false };
@@ -145,7 +143,6 @@ function App() {
 		});
 	};
 
-	// update the typing state for a thread
 	const setThreadTyping = (key: string, typing: boolean) => {
 		setThreadsByKey((prev) => {
 			const current = prev[key] ?? { messages: [], isTyping: false };
@@ -156,7 +153,6 @@ function App() {
 		});
 	};
 
-	// add a reply to a thread, creating the thread if it doesn't exist yet
 	const appendReplyToThread = (targetKey: string, replyText: string | null, replyIso: string) => {
 		setThreadsByKey((prev) => {
 			const current = prev[targetKey] ?? { messages: [], isTyping: false };
@@ -185,7 +181,6 @@ function App() {
 		);
 	};
 
-	// navigate to a different page
 	const navigateTo = (tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
 		setActiveTab(tab);
 		setSessionId(nextSessionId);
@@ -211,7 +206,6 @@ function App() {
 		}
 	};
 
-	// apply account settings from the backend to the local state and storage
 	const applyAccountSettings = (data?: AccountSettingsPayload | null) => {
 		if (!data) return;
 
@@ -222,13 +216,15 @@ function App() {
 		}
 
 		if (typeof data.profile_picture === 'string') {
-			setUserPFP(data.profile_picture || null);
-			writeStoredString(STORAGE_KEYS.userPfp, null);
+			const nextUserPfp = data.profile_picture || null;
+			setUserPFP(nextUserPfp);
+			writeStoredString(STORAGE_KEYS.userPfp, nextUserPfp);
 		}
 
 		if (typeof data.sam_profile_picture === 'string') {
-			setSamPFP(data.sam_profile_picture || null);
-			writeStoredString(STORAGE_KEYS.samPfp, null);
+			const nextSamPfp = data.sam_profile_picture || null;
+			setSamPFP(nextSamPfp);
+			writeStoredString(STORAGE_KEYS.samPfp, nextSamPfp);
 		}
 
 		if (typeof data.dark_mode === 'boolean') {
@@ -238,15 +234,14 @@ function App() {
 		}
 	};
 
-	// write to localStorage and update state for PFPs and Sam's name
 	const handleSelectSamPFP = (src: string | null) => {
 		setSamPFP(src);
-		writeStoredString(STORAGE_KEYS.samPfp, null);
+		writeStoredString(STORAGE_KEYS.samPfp, src);
 	};
 
 	const handleSelectUserPFP = (src: string | null) => {
 		setUserPFP(src);
-		writeStoredString(STORAGE_KEYS.userPfp, null);
+		writeStoredString(STORAGE_KEYS.userPfp, src);
 	};
 
 	const handleChangeSamName = (name: string) => {
@@ -263,12 +258,13 @@ function App() {
 		});
 	};
 
+	// keep light mode while on login or auth callback so dark tokens don't clash with the cream card
 	useEffect(() => {
-		document.documentElement.classList.toggle('dark', theme === 'dark');
-	}, [theme]);
+		const shouldUseDark = theme === 'dark' && activeTab !== 'login' && !isAuthCallback;
+		document.documentElement.classList.toggle('dark', shouldUseDark);
+	}, [theme, activeTab, isAuthCallback]);
 
 	// voice input
-
 	const {
 		transcript,
 		listening,
@@ -276,13 +272,11 @@ function App() {
 		browserSupportsSpeechRecognition,
 	} = useSpeechRecognition();
 
-	// update the input value with the transcript when listening is active
 	useEffect(() => {
 		if (!listening) return;
 		setInputVal(`${baseTextRef.current}${transcript}`);
 	}, [transcript, listening]);
 
-	// start/stop listening and reset the transcript when starting a new session
 	const handleToggleMic = () => {
 		if (listening) {
 			SpeechRecognition.stopListening();
@@ -313,7 +307,6 @@ function App() {
 		};
 	};
 
-	// retrieve account settings from the backend and apply them to local state
 	const syncSettingsFromBackend = async (authHeaders?: Record<string, string>) => {
 		try {
 			const headers = authHeaders ?? (await getAuthHeaders());
@@ -330,7 +323,6 @@ function App() {
 		}
 	};
 
-	// fetch the message history for a given session from the backend
 	const fetchSessionHistory = async (
 		targetSessionId: string,
 		headers?: Record<string, string>
@@ -349,7 +341,6 @@ function App() {
 		}
 	};
 
-	// get all sessions for the current user from the backend and update local state
 	const getAllSessions = async (
 		{ showLoading = true }: { showLoading?: boolean } = {},
 		authHeaders?: Record<string, string>
@@ -384,7 +375,6 @@ function App() {
 
 			if (showLoading) setIsLoadingSessions(false);
 
-			// fill missing timestamps in the background without blocking the list
 			await Promise.allSettled(
 				incoming.map(async (session) => {
 					const history = await fetchSessionHistory(session.session_id, headers);
@@ -438,7 +428,6 @@ function App() {
 
 			const createdId: string = startedSession.session_id;
 
-			// move messages from the temporary draft key over to the new backend session ID
 			setThreadsByKey((prev) => {
 				const draftThread = prev[originDraftKey] ?? { messages: [], isTyping: false };
 				const existingTarget = prev[createdId] ?? { messages: [], isTyping: false };
@@ -489,7 +478,6 @@ function App() {
 		}
 	};
 
-	// send messages to the backend and append the reply to the thread, creating a new session if necessary
 	const sendMessageAndAppendReply = async ({
 		originSessionId,
 		originKey,
@@ -525,10 +513,6 @@ function App() {
 		}
 	};
 
-	// auth and session restoration
-	// used so that the app can restore the user's session and state when they refresh the page or return to the app
-	// will not return to login state everytime
-
 	useEffect(() => {
 		if (isAuthCallback) {
 			setIsCheckingAuth(false);
@@ -536,7 +520,6 @@ function App() {
 		}
 
 		let isMounted = true;
-		// get the username from localStorage or from the Supabase user metadata and apply it to state
 		const getUserName = (user: { user_metadata?: Record<string, unknown> }) => {
 			const resolvedName =
 				getStoredUsername() ||
@@ -589,12 +572,10 @@ function App() {
 								isTyping: prev[route.sessionId!]?.isTyping ?? false,
 							},
 						}));
-					} 
-					else {
+					} else {
 						navigateTo('chat', null, true);
 					}
-				} 
-				catch (error) {
+				} catch (error) {
 					console.error('Failed to restore active chat:', error);
 				}
 			}
@@ -602,7 +583,6 @@ function App() {
 
 		restoreSession();
 
-		// listen for popstate events to handle browser back/forward navigation and update the active tab and session ID accordingly
 		const handlePopState = () => {
 			const route = parseRoute(window.location.pathname);
 			setActiveTab(route.tab);
@@ -628,7 +608,6 @@ function App() {
 		};
 	}, [isAuthCallback]);
 
-	// initial mood selection and new chat creation
 	const handleMoodSelect = (mood: Mood) => {
 		let initialResponse = 'How can I help you today?';
 		if (mood === 'terrible') {
@@ -645,14 +624,12 @@ function App() {
 	};
 
 	const handleNewChat = () => {
-		// stop listening when the user creates a new chat
 		if (listening) SpeechRecognition.stopListening();
 		setInputVal('');
 		setDraftKey(createDraftKey());
 		navigateTo('chat', null);
 	};
 
-	// branching off to a new chat from a msg
 	const handleBranch = async (index: number) => {
 		const msg = messages[index];
 		if (!msg || isTyping) return;
@@ -671,7 +648,6 @@ function App() {
 			},
 		}));
 
-		// branching off sam's message starts a fresh chat without auto-sending
 		if (msg.sender === 'sam') return;
 
 		await sendMessageAndAppendReply({
@@ -790,7 +766,7 @@ function App() {
 				console.error('Logout failed:', error);
 				return;
 			}
-			// clear all user-related state and localStorage on logout
+
 			setUserId(null);
 			setUsername('User');
 			setSamName('Sam');
@@ -802,7 +778,6 @@ function App() {
 				writeStoredString(key, null);
 			}
 
-			// clear chat state and navigate to login
 			setThreadsByKey({});
 			setDraftKey(createDraftKey());
 			setSessions([]);
@@ -876,7 +851,6 @@ function App() {
 					/>
 
 					<main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative">
-						{/* mobile top bar */}
 						<header className="md:hidden shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-200/70 dark:border-slate-800 bg-[#f6f7f5] dark:bg-slate-900">
 							<IconButton label="Open menu" onClick={() => setSidebarOpen(true)}>
 								<MenuIcon />
@@ -909,7 +883,6 @@ function App() {
 						) : (
 							<div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-desk-bg dark:bg-slate-950 px-4 py-6 sm:px-8 sm:py-8">
 								<div className="relative mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col">
-									{/* paper effect */}
 									<div
 										aria-hidden="true"
 										className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-2xs border border-paper-border bg-paper-alt"
@@ -929,7 +902,6 @@ function App() {
 												</h1>
 											</div>
 
-											{/* stamp like portion to show sam's pfp */}
 											<div
 												aria-hidden="true"
 												className="flex h-20 w-20 shrink-0 rotate-2 items-center justify-center rounded-2xs border border-[#8fa38c] dark:border-emerald-800 bg-[#f3f6f1] dark:bg-slate-800 p-0.75 text-[#465a45] dark:text-emerald-300 shadow-2xs"
