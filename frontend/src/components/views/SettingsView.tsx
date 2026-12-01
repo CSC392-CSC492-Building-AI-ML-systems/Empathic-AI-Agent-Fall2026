@@ -3,6 +3,7 @@ import type { ChangeEvent, SyntheticEvent } from 'react';
 import type { Theme } from '../../types/chat';
 import { Button } from '../buttons/Button';
 import { PRESS, FOCUS } from '../buttons/styles';
+import { supabase } from '../../lib/supabaseClient';
 
 interface PFPChooserProps {
 	title: string;
@@ -194,6 +195,7 @@ export function SettingsView({
 	const isDark = theme === 'dark';
 	const [nameInput, setNameInput] = useState(samName);
 	const [savedNotice, setSavedNotice] = useState(false);
+	const BASE = 'http://localhost:8000';
 
 	useEffect(() => {
 		setNameInput(samName);
@@ -209,18 +211,99 @@ export function SettingsView({
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [onBackToChat]);
 
-	const handleNameSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
-		e.preventDefault();
-		const cleaned = nameInput.trim() || 'Sam';
+	// Get the current Supabase access token and prepare request headers
+	const getAuthHeaders = async () => {
+		const { data, error } = await supabase.auth.getSession();
+
+		if (error || !data.session) {
+			throw new Error('No authenticated Supabase session');
+		}
+
+		return {
+			'Content-Type': 'application/json',
+			'Authorization': `Bearer ${data.session.access_token}`,
+		};
+	};
+
+	const handleSaveUserPFP = async (userPFPUrl: string | null) => {
+		onSelectUserPFP?.(userPFPUrl);
+		try {
+			const res = await fetch(`${BASE}/account/change_user_pfp`, {
+				method: 'POST',
+				headers: await getAuthHeaders(),
+				body: JSON.stringify({ input: userPFPUrl ?? '' }),
+			});
+			if (!res.ok) {
+				console.log('failed to save user pfp, status:', res.status);
+			}
+		} catch (error) {
+			console.log(error);
+			console.log('error in saving pfp');
+		}
+	};
+
+	const handleSaveSamPFP = async (samPFPUrl: string | null) => {
+		onSelectSamPFP?.(samPFPUrl);
+		try {
+			const res = await fetch(`${BASE}/account/change_sam_pfp`, {
+				method: 'POST',
+				headers: await getAuthHeaders(),
+				body: JSON.stringify({ input: samPFPUrl ?? '' }),
+			});
+			if (!res.ok) {
+				console.log('failed to save sam pfp, status:', res.status);
+			}
+		} catch (error) {
+			console.log(error);
+			console.log('error in saving sam pfp');
+		}
+	};
+
+	const handleChangeSamName = async (nextName: string) => {
+		const cleaned = nextName.trim() || 'Sam';
 		onChangeSamName?.(cleaned);
 		setNameInput(cleaned);
+		try {
+			const res = await fetch(`${BASE}/account/sam_name`, {
+				method: 'POST',
+				headers: await getAuthHeaders(),
+				body: JSON.stringify({ input: cleaned }),
+			});
+			if (!res.ok) {
+				console.log("failed to save sam's name, status:", res.status);
+			}
+		} catch (error) {
+			console.log(error);
+			console.log("error in changing sam's name");
+		}
+	};
+
+	// switches light/dark
+	const handleTheme = async () => {
+		onToggleTheme?.();
+		try {
+			const res = await fetch(`${BASE}/account/dark_mode`, {
+				method: 'GET',
+				headers: await getAuthHeaders(),
+			});
+			if (!res.ok) {
+				console.log('failed to change theme, status:', res.status);
+			}
+		} catch (error) {
+			console.log(error);
+			console.log('error in changing theme');
+		}
+	};
+
+	const handleNameSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		await handleChangeSamName(nameInput);
 		setSavedNotice(true);
 		setTimeout(() => setSavedNotice(false), 2000);
 	};
 
-	const handleResetName = () => {
-		onChangeSamName?.('Sam');
-		setNameInput('Sam');
+	const handleResetName = async () => {
+		await handleChangeSamName('Sam');
 	};
 
 	return (
@@ -231,7 +314,6 @@ export function SettingsView({
 			onClick={onBackToChat}
 			className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] px-4 py-6"
 		>
-			
 			<div
 				onClick={(e) => e.stopPropagation()}
 				className="relative w-full max-w-xl drop-shadow-[0_18px_36px_rgba(15,23,42,0.35)]"
@@ -275,7 +357,7 @@ export function SettingsView({
 								role="switch"
 								aria-checked={isDark}
 								aria-label="Dark mode"
-								onClick={onToggleTheme}
+								onClick={handleTheme}
 								className={`relative w-12 h-7 rounded-full shrink-0 cursor-pointer border transition-colors duration-200 motion-reduce:transition-none ${FOCUS} ${
 									isDark
 										? 'bg-indigo-500/80 border-indigo-400/70'
@@ -342,7 +424,7 @@ export function SettingsView({
 							title="Sam PFP"
 							description="Choose a profile picture for Sam."
 							currentPFP={samPFP}
-							onSelectPFP={onSelectSamPFP}
+							onSelectPFP={handleSaveSamPFP}
 							uploadsStorageKey="empathic_ai_uploaded_sam_pfps"
 						/>
 
@@ -351,7 +433,7 @@ export function SettingsView({
 							title="User PFP"
 							description="Choose your profile picture."
 							currentPFP={userPFP}
-							onSelectPFP={onSelectUserPFP}
+							onSelectPFP={handleSaveUserPFP}
 							uploadsStorageKey="empathic_ai_uploaded_user_pfps"
 						/>
 					</div>

@@ -5,12 +5,20 @@ import { Input } from '../buttons/Input';
 import { TwoOptionButton } from '../buttons/TwoOptionButton';
 import { supabase } from '../../lib/supabaseClient';
 import { Button } from '../buttons/Button';
+import type { AccountSettingsPayload } from './AuthCallback';
 
-import type { User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import type { ChatMessage, ChatSession, LoginStatus, LoginOrSignup } from '../../types/chat';
 
+const BASE = 'http://localhost:8000';
+
 interface LoginViewProps {
-	onLoginSuccess: (userId: string, sessions: ChatSession[], username?: string) => void;
+	onLoginSuccess: (
+		userId: string,
+		sessions: ChatSession[],
+		username?: string,
+		accountSettings?: AccountSettingsPayload
+	) => void;
 	onBackToChat?: () => void;
 }
 
@@ -28,12 +36,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 	const [inputVal, setInputVal] = useState('');
 	const [error, setError] = useState('');
 
-    // status = 'name' | 'confirmName' | 'email' | 'confirmEmail' | 'password' | 'confirmPassword' | 'awaitingVerification' | 'done'
-    // confirming password and awaiting verification are only for signup, NOT login
 	const [status, setStatus] = useState<LoginStatus>('');
-
-    // login + password -> ask for their set password
-    // signup + password -> ask them to create a password
 	const [loginOrSignup, setLoginOrSignup] = useState<LoginOrSignup>('');
 
 	const [username, setUsername] = useState('');
@@ -43,15 +46,31 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 	const [pendingEmail, setPendingEmail] = useState('');
 
 	const [password, setPassword] = useState('');
-    // so we hide/show password in the input
 	const [showPassword, setShowPassword] = useState(false);
 	const [passwordAttempts, setPasswordAttempts] = useState(0);
 
-    // to simulate thinking -> more empathetic (?)
 	const waitOneSecond = () => new Promise((resolve) => setTimeout(resolve, 1000));
 	const [isTyping, setIsTyping] = useState(false);
 
 	const [userId, setUserId] = useState('');
+
+	const fetchSavedSettings = async (session: Session | null | undefined): Promise<AccountSettingsPayload | undefined> => {
+		if (!session?.access_token) return undefined;
+		try {
+			const res = await fetch(`${BASE}/account/get_settings`, {
+				method: 'GET',
+				headers: {
+					'Content-Type': 'application/json',
+					'Authorization': `Bearer ${session.access_token}`,
+				},
+			});
+			if (!res.ok) return undefined;
+			return await res.json();
+		} catch (err) {
+			console.error('Failed to load saved account settings:', err);
+			return undefined;
+		}
+	};
 
 	const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -73,12 +92,10 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			await agentMsg(`I will call you ${trimmedInput} from now on. Is that okay with you?`);
 
 			setStatus('confirmName');
-		} 
-
-        else if (status === 'email') {
+		} else if (status === 'email') {
 			const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-			
-            if (!emailRegex.test(trimmedInput)) {
+
+			if (!emailRegex.test(trimmedInput)) {
 				setError("Sorry, the format of your email is incorrect. Please try again");
 				return;
 			}
@@ -98,9 +115,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			}
 
 			setStatus('password');
-		} 
-        
-        else if (status === 'password') {
+		} else if (status === 'password') {
 			if (loginOrSignup === 'signup') {
 				if (trimmedInput.length < 8) {
 					setError("Your password needs at least 8 characters!");
@@ -120,7 +135,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 				await agentMsg("Please enter in your password again to double check that you entered it correctly!");
 				return;
 			}
-            // -----------------login------------------------------
+
 			if (loginOrSignup === 'login') {
 				if (passwordAttempts + 1 >= 5) {
 					await agentMsg("you have tried too many times, disabling and bringing you back to the start now");
@@ -139,16 +154,16 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 
 				const loggedInUserId = loginData.user.id;
 				const name = extractUserName(loginData.user);
+				const accountSettings = await fetchSavedSettings(loginData.session);
 				setUsername(name);
 				setUserId(loggedInUserId);
-				onLoginSuccess(loggedInUserId, [], name);
+				onLoginSuccess(loggedInUserId, [], name, accountSettings);
 
 				await agentMsg('Ok :D I have all the info I need now. You are all logged in now!');
 				setStatus('done');
 				return;
 			}
-		} 
-        else if (status === 'confirmPassword') {
+		} else if (status === 'confirmPassword') {
 			if (trimmedInput !== password) {
 				await agentMsg("Sorry, your passwords don't match. Please try again!");
 				await agentMsg("Please choose a password that is at least 8 characters");
@@ -157,7 +172,6 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			}
 
 			setPassword(trimmedInput);
-            // creating an account using supabase -> will send a verification email to the user
 			const signupData = await createAccount(username, email, trimmedInput);
 
 			if (!signupData || !signupData.user) {
@@ -177,9 +191,10 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 
 			const newUserId = signupData.user.id;
 			const name = extractUserName(signupData.user);
+			const accountSettings = await fetchSavedSettings(signupData.session);
 			setUsername(name);
 			setUserId(newUserId);
-			onLoginSuccess(newUserId, [], name);
+			onLoginSuccess(newUserId, [], name, accountSettings);
 
 			await agentMsg(`Ok :D I have all the info I need now. It was a pleasure to meet you ${username}!`);
 			setStatus('done');
@@ -239,8 +254,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			await agentMsg("Oops, maybe I misread that. What's your name again?");
 			setIsTyping(false);
 			setStatus('name');
-		} 
-        else if (status === 'confirmEmail') {
+		} else if (status === 'confirmEmail') {
 			await agentMsg("No worries, maybe I misread that. What's your email again?");
 			setIsTyping(false);
 			setStatus('email');
@@ -274,7 +288,6 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 		await agentMsg(GREETING);
 	};
 
-    // using supabaset to login to an account -> returns data if successful, null if not
 	const loginToAccount = async (pwd: string) => {
 		try {
 			const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -288,8 +301,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			}
 
 			return data;
-		} 
-        catch (error) {
+		} catch (error) {
 			console.error('Error logging in:', error);
 			return null;
 		}
@@ -312,8 +324,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 			}
 
 			return data;
-		} 
-        catch (error) {
+		} catch (error) {
 			console.error('Error creating account:', error);
 			return null;
 		}
@@ -337,18 +348,14 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 		setLoginOrSignup('');
 	};
 
-
-
 	return (
 		<div className="flex min-h-full w-full flex-1 items-center justify-center bg-linear-to-b from-[#f6f1e4] via-[#f2ead8] to-[#ede2ca] px-4 py-8 text-[#2b2118]">
 			<div className="relative w-full max-w-2xl">
-				{/* Stacked Stationery Back Sheet */}
 				<div
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-sm border border-[#d6c8b0] bg-[#efe5d0] shadow-xs"
 				/>
 
-				{/* mail looking component */}
 				<section
 					aria-label="sam sign in"
 					className="relative flex max-h-[82vh] flex-col overflow-hidden rounded-sm border border-[#d6c8b0] bg-[#fcf9f2] shadow-[0_14px_34px_rgba(43,33,24,0.12)]"
@@ -358,7 +365,6 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 						backgroundRepeat: 'no-repeat'
 					}}
 				>
-					{/* top part of mail component that contains the header */}
 					<header className="flex shrink-0 items-center justify-between gap-4 border-b border-dashed border-[#dfd3be] px-6 pb-4 pt-6 sm:px-7">
 						<div className="flex items-center gap-3.5">
 							<div
@@ -400,7 +406,6 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 						)}
 					</header>
 
-					{/* chat thread component where the user can have inputs to login/signup */}
 					<div className="flex-1 flex flex-col h-full justify-between overflow-hidden">
 						<ChatThread messages={messages} isTyping={isTyping} onBranch={undefined} />
 

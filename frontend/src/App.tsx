@@ -9,12 +9,11 @@ import { PastChatsView } from './components/views/PastChatsView';
 import { LoginView } from './components/views/LoginView';
 import { SettingsView } from './components/views/SettingsView';
 import { supabase } from './lib/supabaseClient';
-import { AuthCallback } from './components/views/AuthCallback';
+import { AuthCallback, type AccountSettingsPayload } from './components/views/AuthCallback';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import type { ActiveTab, ChatMessage, ChatSession, Mood, SidebarTab, Theme, BackendHistoryItem } from './types/chat';
 import './App.css';
 
-// default msg when backend connections iffy -> .no auto failure
 const CONNECTION_FALLBACK = "Pardon? I don't think I understood correctly, can you repeat what you said again?";
 const USERNAME_STORAGE_KEY = 'empathic_ai_username';
 const THEME_STORAGE_KEY = 'empathic_ai_theme';
@@ -53,8 +52,7 @@ function getPathForRoute(tab: ActiveTab, nextSessionId: string | null): string {
 function readStoredString(key: string): string | null {
 	try {
 		return localStorage.getItem(key);
-	} 
-	catch {
+	} catch {
 		return null;
 	}
 }
@@ -63,13 +61,11 @@ function writeStoredString(key: string, value: string | null) {
 	try {
 		if (value === null) {
 			localStorage.removeItem(key);
-		} 
-		else {
+		} else {
 			localStorage.setItem(key, value);
 		}
-	} 
-	catch {
-		// ignore quota/storage errors (e.g., very large uploaded images)
+	} catch {
+		// ignore quota/storage errors
 	}
 }
 
@@ -92,7 +88,6 @@ function App() {
 	const [username, setUsername] = useState<string>(() => getStoredUsername() ?? 'User');
 	const baseTextRef = useRef('');
 
-	// Track which thread is currently visible on screen
 	const activeThreadKey = sessionId ?? draftKey;
 	const activeThreadKeyRef = useRef(activeThreadKey);
 	activeThreadKeyRef.current = activeThreadKey;
@@ -100,19 +95,15 @@ function App() {
 	const messages = threadsByKey[activeThreadKey]?.messages ?? [];
 	const isTyping = threadsByKey[activeThreadKey]?.isTyping ?? false;
 
-	// to simulate thinking -> more empathetic (?)
 	const waitOneSecond = () => new Promise((resolve) => setTimeout(resolve, 1000));
 	const [isLoadingSessions, setIsLoadingSessions] = useState(false);
 
-	// small screens: is the sidebar drawer open?
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 
-	// for authentication
 	const isAuthCallback = window.location.pathname === '/auth/callback';
 
-	const BASE = "http://localhost:8000";
+	const BASE = 'http://localhost:8000';
 
-	// for personalization/customization
 	const [theme, setTheme] = useState<Theme>(() =>
 		readStoredString(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
 	);
@@ -125,6 +116,34 @@ function App() {
 		if (cleaned) {
 			setUsername(cleaned);
 			writeStoredString(USERNAME_STORAGE_KEY, cleaned);
+		}
+	};
+
+	const applyAccountSettings = (data?: AccountSettingsPayload | null) => {
+		if (!data) return;
+
+		if (typeof data.sam_name === 'string' && data.sam_name.trim()) {
+			const cleanedSam = data.sam_name.trim();
+			setSamName(cleanedSam);
+			writeStoredString(SAM_NAME_STORAGE_KEY, cleanedSam);
+		}
+
+		if (typeof data.profile_picture === 'string') {
+			const nextUserPFP = data.profile_picture || null;
+			setUserPFP(nextUserPFP);
+			writeStoredString(USER_PFP_STORAGE_KEY, nextUserPFP);
+		}
+
+		if (typeof data.sam_profile_picture === 'string') {
+			const nextSamPFP = data.sam_profile_picture || null;
+			setSamPFP(nextSamPFP);
+			writeStoredString(SAM_PFP_STORAGE_KEY, nextSamPFP);
+		}
+
+		if (typeof data.dark_mode === 'boolean') {
+			const nextTheme: Theme = data.dark_mode ? 'dark' : 'light';
+			setTheme(nextTheme);
+			writeStoredString(THEME_STORAGE_KEY, nextTheme);
 		}
 	};
 
@@ -152,8 +171,7 @@ function App() {
 		if (window.location.pathname !== nextPath) {
 			if (replace) {
 				window.history.replaceState({}, '', nextPath);
-			} 
-			else {
+			} else {
 				window.history.pushState({}, '', nextPath);
 			}
 		}
@@ -193,7 +211,6 @@ function App() {
 		});
 	};
 
-	// for speech to text
 	const {
 		listening,
 		resetTranscript,
@@ -203,8 +220,7 @@ function App() {
 	const handleToggleMic = () => {
 		if (listening) {
 			SpeechRecognition.stopListening();
-		} 
-		else {
+		} else {
 			const trimmedBase = inputVal.trim();
 			baseTextRef.current = trimmedBase ? `${trimmedBase} ` : '';
 			resetTranscript();
@@ -230,7 +246,6 @@ function App() {
 		});
 	};
 
-	// Get the current Supabase access token and prepare request headers
 	const getAuthHeaders = async () => {
 		const { data, error } = await supabase.auth.getSession();
 
@@ -242,6 +257,21 @@ function App() {
 			'Content-Type': 'application/json',
 			'Authorization': `Bearer ${data.session.access_token}`,
 		};
+	};
+
+	const syncSettingsFromBackend = async (authHeaders?: Record<string, string>) => {
+		try {
+			const headers = authHeaders ?? (await getAuthHeaders());
+			const res = await fetch(`${BASE}/account/get_settings`, {
+				method: 'GET',
+				headers,
+			});
+			if (!res.ok) return;
+			const data: AccountSettingsPayload = await res.json();
+			applyAccountSettings(data);
+		} catch (error) {
+			console.log('Error syncing account settings:', error);
+		}
 	};
 
 	const fetchLastMessageAtForSession = async (
@@ -257,8 +287,7 @@ function App() {
 			const history: BackendHistoryItem[] = await res.json();
 			const lastItem = history[history.length - 1];
 			return lastItem?.created_at ?? null;
-		} 
-		catch {
+		} catch {
 			return null;
 		}
 	};
@@ -278,7 +307,7 @@ function App() {
 			});
 
 			if (!sessionsResponse.ok) {
-				console.log("failed to retrieve all sessions");
+				console.log('failed to retrieve all sessions');
 				return;
 			}
 
@@ -300,7 +329,6 @@ function App() {
 				setIsLoadingSessions(false);
 			}
 
-			// Fetch message timestamps in the background so dates appear on first open
 			await Promise.allSettled(
 				incoming.map(async (session) => {
 					const latestCreatedAt = await fetchLastMessageAtForSession(session.session_id, headers);
@@ -315,12 +343,10 @@ function App() {
 					);
 				})
 			);
-		} 
-		catch (error) {
+		} catch (error) {
 			console.log(error);
-			console.log("error in retrieving all sessions");
-		} 
-		finally {
+			console.log('error in retrieving all sessions');
+		} finally {
 			if (showLoading) {
 				setIsLoadingSessions(false);
 			}
@@ -368,7 +394,10 @@ function App() {
 				'Authorization': `Bearer ${data.session.access_token}`,
 			};
 
-			await getAllSessions({ showLoading: route.tab === 'pastChats' }, headers);
+			await Promise.all([
+				syncSettingsFromBackend(headers),
+				getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
+			]);
 
 			if (route.tab === 'chat' && route.sessionId) {
 				try {
@@ -393,12 +422,10 @@ function App() {
 								isTyping: prev[route.sessionId!]?.isTyping ?? false,
 							},
 						}));
-					} 
-					else if (isMounted) {
+					} else if (isMounted) {
 						navigateTo('chat', null, true);
 					}
-				} 
-				catch (err) {
+				} catch (err) {
 					console.error('Failed to restore active chat:', err);
 				}
 			}
@@ -448,7 +475,7 @@ function App() {
 			});
 
 			if (!startSessionResponse.ok) {
-				console.log("failed to create session, status:", startSessionResponse.status);
+				console.log('failed to create session, status:', startSessionResponse.status);
 				return { response: null, createdSessionId: null };
 			}
 
@@ -464,7 +491,6 @@ function App() {
 
 			const createdId: string = startedSession.session_id;
 
-			// Migrate the originating draft thread to its real session_id
 			setThreadsByKey((prev) => {
 				const draftThread = prev[originDraftKey] ?? { messages: [], isTyping: false };
 				const existingTarget = prev[createdId] ?? { messages: [], isTyping: false };
@@ -477,16 +503,14 @@ function App() {
 				return next;
 			});
 
-			// Only switch the active view's sessionId if the user is still viewing that draft
 			if (activeThreadKeyRef.current === originDraftKey) {
 				navigateTo('chat', createdId, true);
 			}
 
 			return { response: startedSession.response, createdSessionId: createdId };
-		} 
-		catch (error) {
+		} catch (error) {
 			console.log(error);
-			console.log("error in starting a new session");
+			console.log('error in starting a new session');
 			return { response: null, createdSessionId: null };
 		}
 	};
@@ -503,27 +527,26 @@ function App() {
 			});
 
 			if (!response.ok) {
-				console.log("Backend error, status:", response.status);
+				console.log('Backend error, status:', response.status);
 				return null;
 			}
 
 			const backendResponse = await response.json();
 			return backendResponse.response;
-		} 
-		catch (error) {
-			console.log("Error in sending msg to backend", error);
+		} catch (error) {
+			console.log('Error in sending msg to backend', error);
 			return null;
 		}
 	};
 
 	const handleMoodSelect = (mood: Mood) => {
-		let initialResponse = "How can I help you today?";
+		let initialResponse = 'How can I help you today?';
 		if (mood === 'terrible') {
 			initialResponse = "Oh no, I'm sorry to hear that. What happened today?";
 		} else if (mood === 'great' || mood === 'good') {
 			initialResponse = "Glad to hear that! What's on your mind today?";
 		} else if (mood === 'alright') {
-			initialResponse = "Hope your day gets better! How can I assist you?";
+			initialResponse = 'Hope your day gets better! How can I assist you?';
 		}
 
 		setThreadMessages(activeThreadKey, () => [
@@ -704,7 +727,7 @@ function App() {
 			});
 
 			if (!pastChatResponse.ok) {
-				console.log("failed to load convo history");
+				console.log('failed to load convo history');
 				return;
 			}
 
@@ -731,7 +754,7 @@ function App() {
 			}));
 		} catch (error) {
 			console.log(error);
-			console.log("error in retrieving past chat with a session");
+			console.log('error in retrieving past chat with a session');
 		}
 
 		navigateTo('chat', chatSession.session_id);
@@ -776,12 +799,12 @@ function App() {
 			});
 
 			if (!deleteResponse.ok) {
-				console.log("failed to delete session");
+				console.log('failed to delete session');
 				return;
 			}
 		} catch (error) {
 			console.log(error);
-			console.log("error in deleting session");
+			console.log('error in deleting session');
 		}
 
 		setSessions((prevSessions) =>
@@ -804,10 +827,12 @@ function App() {
 		<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans transition-colors duration-200 antialiased">
 			{isAuthCallback ? (
 				<AuthCallback
-					onLoginSuccess={(loginId, loginSessions, loginUsername) => {
+					onLoginSuccess={(loginId, loginSessions, loginUsername, accountSettings) => {
 						setUserId(loginId);
 						setSessions(loginSessions);
 						applyUsername(loginUsername);
+						applyAccountSettings(accountSettings);
+						void getAllSessions({ showLoading: false });
 						navigateTo('chat', null, true);
 					}}
 				/>
@@ -816,10 +841,12 @@ function App() {
 			) : activeTab === 'login' ? (
 				<LoginView
 					onBackToChat={() => navigateTo('chat', sessionId)}
-					onLoginSuccess={(loginId, loginSessions, loginUsername) => {
+					onLoginSuccess={(loginId, loginSessions, loginUsername, accountSettings) => {
 						setUserId(loginId);
 						setSessions(loginSessions);
 						applyUsername(loginUsername);
+						applyAccountSettings(accountSettings);
+						void getAllSessions({ showLoading: false });
 						window.history.replaceState({}, '', '/');
 						setTimeout(() => setActiveTab('chat'), 2000);
 					}}
@@ -872,7 +899,6 @@ function App() {
 						) : (
 							<div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-desk-bg dark:bg-slate-950 px-4 py-6 sm:px-8 sm:py-8">
 								<div className="relative mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col">
-									{/* note looing sheet */}
 									<div
 										aria-hidden="true"
 										className="pointer-events-none absolute inset-x-2 top-2.5 -bottom-2.5 rounded-2xs border border-paper-border bg-paper-alt"
@@ -882,7 +908,6 @@ function App() {
 										aria-label="Letter conversation"
 										className="relative flex flex-1 h-full min-h-0 flex-col justify-between overflow-hidden rounded-2xs border border-paper-border bg-paper-bg shadow-[0_12px_30px_rgba(43,33,24,0.1)]"
 									>
-										{/* header that shows who the letter is from and who the user is */}
 										<header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#dfd2bc] dark:border-slate-800 px-6 pt-6 pb-5 sm:px-8">
 											<div>
 												<p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c6d5d] dark:text-slate-400">
@@ -893,7 +918,6 @@ function App() {
 												</h1>
 											</div>
 
-											{/* includes sam's pfp as a stamp in the top right */}
 											<div
 												aria-hidden="true"
 												className="flex h-20 w-20 shrink-0 rotate-2 items-center justify-center rounded-2xs border border-[#8fa38c] dark:border-emerald-800 bg-[#f3f6f1] dark:bg-slate-800 p-0.75 text-[#465a45] dark:text-emerald-300 shadow-2xs"
@@ -917,7 +941,6 @@ function App() {
 											</div>
 										</header>
 
-										{/* messages displayed in the middle */}
 										{messages.length === 0 ? (
 											<div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-6 px-6 py-8 text-center">
 												<div className="space-y-2">
@@ -943,9 +966,7 @@ function App() {
 											/>
 										)}
 
-										{/* component containing the input bar */}
 										<div className="shrink-0 border-t border-[#dfd2bc] dark:border-slate-800 px-6 pt-4 pb-6 sm:px-8">
-
 											{listening && (
 												<p role="status" className="pb-2 text-xs text-[#7c3528] dark:text-red-400">
 													Listening... tap the microphone when you&apos;re done.
