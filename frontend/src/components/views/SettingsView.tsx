@@ -31,11 +31,23 @@ const makeEmojiAvatar = (emoji: string, bgColor: string) =>
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="${bgColor}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="36">${emoji}</text></svg>`
 	)}`;
 
-const PFP_PRESETS = [
+const INITIAL_PFP_PRESETS = [
 	{ id: 'happy', label: 'Happy', src: makeEmojiAvatar('😃', '#fef3c7') },
 	{ id: 'smile', label: 'Smile', src: makeEmojiAvatar('😊', '#e0f2fe') },
 	{ id: 'muscles', label: 'Muscles', src: makeEmojiAvatar('💪', '#ede9fe') },
 ];
+
+function isValidAvatarSrc(src: string | null | undefined): src is string {
+	if (typeof src !== 'string') return false;
+	const trimmed = src.trim();
+	if (!trimmed) return false;
+	return (
+		trimmed.startsWith('data:image/') ||
+		trimmed.startsWith('http://') ||
+		trimmed.startsWith('https://') ||
+		trimmed.startsWith('/')
+	);
+}
 
 // torn notebook look
 const TORN_NOTEBOOK_CLIP =
@@ -57,51 +69,22 @@ function PFPChooser({
 	currentPFP,
 	onSelectPFP,
 	resetLabel = 'Reset to default icon',
-	uploadsStorageKey,
 }: PFPChooserProps) {
-	const [uploadedPFPs, setUploadedPFPs] = useState<string[]>(() => {
-		const initial: string[] = [];
-		if (uploadsStorageKey) {
-			try {
-				const raw = localStorage.getItem(uploadsStorageKey);
-				if (raw) {
-					const parsed = JSON.parse(raw);
-					if (Array.isArray(parsed)) {
-						for (const item of parsed) {
-							if (typeof item === 'string' && !initial.includes(item)) {
-								initial.push(item);
-							}
-						}
-					}
-				}
-			} catch {
-				// ignore storage errors
-			}
-		}
-		if (
-			currentPFP &&
-			!PFP_PRESETS.some((p) => p.src === currentPFP) &&
-			!initial.includes(currentPFP)
-		) {
-			initial.push(currentPFP);
-		}
-		return initial;
-	});
+	const [presets, setPresets] = useState(INITIAL_PFP_PRESETS);
+	const [uploadedPFPs, setUploadedPFPs] = useState<string[]>(() =>
+		isValidAvatarSrc(currentPFP) && !INITIAL_PFP_PRESETS.some((p) => p.src === currentPFP)
+			? [currentPFP]
+			: []
+	);
 
 	useEffect(() => {
-		if (currentPFP && !PFP_PRESETS.some((p) => p.src === currentPFP)) {
+		if (
+			isValidAvatarSrc(currentPFP) &&
+			!presets.some((p) => p.src === currentPFP)
+		) {
 			setUploadedPFPs((prev) => (prev.includes(currentPFP) ? prev : [...prev, currentPFP]));
 		}
-	}, [currentPFP]);
-
-	useEffect(() => {
-		if (!uploadsStorageKey) return;
-		try {
-			localStorage.setItem(uploadsStorageKey, JSON.stringify(uploadedPFPs));
-		} catch {
-			// ignore quota errors
-		}
-	}, [uploadedPFPs, uploadsStorageKey]);
+	}, [currentPFP, presets]);
 
 	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -109,7 +92,7 @@ function PFPChooser({
 
 		const reader = new FileReader();
 		reader.onload = () => {
-			if (typeof reader.result === 'string') {
+			if (typeof reader.result === 'string' && isValidAvatarSrc(reader.result)) {
 				const dataUrl = reader.result;
 				setUploadedPFPs((prev) => (prev.includes(dataUrl) ? prev : [...prev, dataUrl]));
 				onSelectPFP?.(dataUrl);
@@ -120,13 +103,40 @@ function PFPChooser({
 	};
 
 	const allOptions = [
-		...PFP_PRESETS,
+		...presets.map((p) => ({
+			id: p.id,
+			label: p.label,
+			src: p.src,
+			kind: 'preset' as const,
+		})),
 		...uploadedPFPs.map((src, index) => ({
 			id: `uploaded-${index}`,
 			label: `Uploaded photo ${index + 1}`,
 			src,
+			kind: 'uploaded' as const,
 		})),
 	];
+
+	const canDeleteAny = allOptions.length > 1;
+
+	const handleRemoveOption = (optionToRemove: (typeof allOptions)[number]) => {
+		if (!canDeleteAny) return;
+
+		const remainingOptions = allOptions.filter((opt) => opt.src !== optionToRemove.src);
+		if (remainingOptions.length === 0) return;
+
+		if (optionToRemove.kind === 'preset') {
+			setPresets((prev) => prev.filter((p) => p.src !== optionToRemove.src));
+		} else {
+			setUploadedPFPs((prev) => prev.filter((src) => src !== optionToRemove.src));
+		}
+
+		if (currentPFP === optionToRemove.src) {
+			onSelectPFP?.(remainingOptions[0].src);
+		}
+	};
+
+	const activePFP = isValidAvatarSrc(currentPFP) ? currentPFP : null;
 
 	return (
 		<div className="border-t border-dashed border-paper-border pt-4 space-y-3">
@@ -136,7 +146,7 @@ function PFPChooser({
 					{description && <p className="text-xs text-ink-secondary">{description}</p>}
 				</div>
 
-				{currentPFP && (
+				{activePFP && (
 					<Button
 						variant="ghost"
 						size="sm"
@@ -148,25 +158,41 @@ function PFPChooser({
 				)}
 			</div>
 
-			<div className="flex flex-wrap items-center gap-3">
+			<div className="flex flex-wrap items-center gap-3 pt-2">
 				{allOptions.map((option) => {
-					const isSelected = currentPFP === option.src;
+					const isSelected = activePFP === option.src;
 					return (
-						<button
-							key={option.id}
-							type="button"
-							onClick={() => onSelectPFP?.(option.src)}
-							title={option.label}
-							aria-label={option.label}
-							aria-pressed={isSelected}
-							className={`p-0.5 rounded-full border-2 cursor-pointer ${PRESS} ${FOCUS} ${
-								isSelected
-									? 'border-accent dark:border-indigo-400 scale-105'
-									: 'border-transparent hover:border-paper-border'
-							}`}
-						>
-							<img src={option.src} alt={option.label} className="w-10 h-10 rounded-full object-cover" />
-						</button>
+						<div key={option.id} className="group relative inline-flex items-center">
+							<button
+								type="button"
+								onClick={() => onSelectPFP?.(option.src)}
+								title={option.label}
+								aria-label={option.label}
+								aria-pressed={isSelected}
+								className={`p-0.5 rounded-full border-2 cursor-pointer ${PRESS} ${FOCUS} ${
+									isSelected
+										? 'border-accent dark:border-indigo-400 scale-105'
+										: 'border-transparent hover:border-paper-border'
+								}`}
+							>
+								<img src={option.src} alt={option.label} className="w-10 h-10 rounded-full object-cover" />
+							</button>
+							{/* x button at mid top of pfp icon so user can delete them */}
+							{canDeleteAny && (
+								<button
+									type="button"
+									onClick={(e) => {
+										e.stopPropagation();
+										handleRemoveOption(option);
+									}}
+									title={`Remove ${option.label}`}
+									aria-label={`Remove ${option.label}`}
+									className="absolute left-1/2 -top-1.5 -translate-x-1/2 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-paper-border bg-paper-bg text-[11px] leading-none text-ink-secondary shadow-2xs opacity-85 transition hover:border-[#7c3528] hover:bg-[#7c3528] hover:text-white group-hover:opacity-100 focus:opacity-100 cursor-pointer"
+								>
+									×
+								</button>
+							)}
+						</div>
 					);
 				})}
 
@@ -226,12 +252,13 @@ export function SettingsView({
 	};
 
 	const handleSaveUserPFP = async (userPFPUrl: string | null) => {
-		onSelectUserPFP?.(userPFPUrl);
+		const cleanedUrl = isValidAvatarSrc(userPFPUrl) ? userPFPUrl : null;
+		onSelectUserPFP?.(cleanedUrl);
 		try {
 			const res = await fetch(`${BASE}/account/change_user_pfp`, {
 				method: 'POST',
 				headers: await getAuthHeaders(),
-				body: JSON.stringify({ input: userPFPUrl ?? '' }),
+				body: JSON.stringify({ input: cleanedUrl ?? '' }),
 			});
 			if (!res.ok) {
 				console.log('failed to save user pfp, status:', res.status);
@@ -243,12 +270,13 @@ export function SettingsView({
 	};
 
 	const handleSaveSamPFP = async (samPFPUrl: string | null) => {
-		onSelectSamPFP?.(samPFPUrl);
+		const cleanedUrl = isValidAvatarSrc(samPFPUrl) ? samPFPUrl : null;
+		onSelectSamPFP?.(cleanedUrl);
 		try {
 			const res = await fetch(`${BASE}/account/change_sam_pfp`, {
 				method: 'POST',
 				headers: await getAuthHeaders(),
-				body: JSON.stringify({ input: samPFPUrl ?? '' }),
+				body: JSON.stringify({ input: cleanedUrl ?? '' }),
 			});
 			if (!res.ok) {
 				console.log('failed to save sam pfp, status:', res.status);

@@ -131,13 +131,13 @@ function App() {
 		if (typeof data.profile_picture === 'string') {
 			const nextUserPFP = data.profile_picture || null;
 			setUserPFP(nextUserPFP);
-			writeStoredString(USER_PFP_STORAGE_KEY, nextUserPFP);
+			writeStoredString(USER_PFP_STORAGE_KEY, null);
 		}
 
 		if (typeof data.sam_profile_picture === 'string') {
 			const nextSamPFP = data.sam_profile_picture || null;
 			setSamPFP(nextSamPFP);
-			writeStoredString(SAM_PFP_STORAGE_KEY, nextSamPFP);
+			writeStoredString(SAM_PFP_STORAGE_KEY, null);
 		}
 
 		if (typeof data.dark_mode === 'boolean') {
@@ -149,12 +149,12 @@ function App() {
 
 	const handleSelectSamPFP = (src: string | null) => {
 		setSamPFP(src);
-		writeStoredString(SAM_PFP_STORAGE_KEY, src);
+		writeStoredString(SAM_PFP_STORAGE_KEY, null);
 	};
 
 	const handleSelectUserPFP = (src: string | null) => {
 		setUserPFP(src);
-		writeStoredString(USER_PFP_STORAGE_KEY, src);
+		writeStoredString(USER_PFP_STORAGE_KEY, null);
 	};
 
 	const handleChangeSamName = (name: string) => {
@@ -776,7 +776,23 @@ function App() {
 
 			setUserId(null);
 			setUsername('User');
-			writeStoredString(USERNAME_STORAGE_KEY, null);
+			setSamName('Sam');
+			setSamPFP(null);
+			setUserPFP(null);
+			setTheme('light');
+
+			for (const key of [
+				USERNAME_STORAGE_KEY,
+				SAM_NAME_STORAGE_KEY,
+				THEME_STORAGE_KEY,
+				SAM_PFP_STORAGE_KEY,
+				USER_PFP_STORAGE_KEY,
+				'empathic_ai_uploaded_sam_pfps',
+				'empathic_ai_uploaded_user_pfps',
+			]) {
+				writeStoredString(key, null);
+			}
+
 			setThreadsByKey({});
 			setDraftKey(`draft-${crypto.randomUUID()}`);
 			setSessions([]);
