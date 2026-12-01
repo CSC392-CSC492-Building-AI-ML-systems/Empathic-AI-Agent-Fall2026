@@ -1,0 +1,1509 @@
+{
+  "dataset_metadata": {
+    "seed": 2376874357,
+    "num_scenarios": 120,
+    "unique_core_issues": 150,
+    "internal_overlap_ratio": 0.0,
+    "generated_at": "2026-05-31T23:55:49.318311+00:00",
+    "total_core_issues_available": 394,
+    "verbal_sophistication_levels": {
+      "low": {
+        "label": "Low",
+        "description": "Use plain, concrete, everyday wording. Under pressure, you may repeat yourself, rely on examples, make blunt claims, or struggle to explain your position cleanly. You can still be perceptive; just do not turn the experience into polished analysis."
+      },
+      "moderate": {
+        "label": "Moderate",
+        "description": "Speak like an ordinary, coherent person under stress. You can explain your position and notice some patterns, but your thoughts should still have realistic gaps, defensiveness, and unevenness."
+      },
+      "a_little_above_average": {
+        "label": "A Little Above Average",
+        "description": "You are somewhat more verbally organized than average and can make clear arguments or notice patterns. Keep it human and conversational; avoid ornate wording, essay-like monologues, or unusually elegant self-analysis."
+      }
+    },
+    "version": "v0.17",
+    "source_dataset": "datasets/v0.16/test.json",
+    "removed_task_types": {
+      "constrained_truth": 15
+    },
+    "v0_17_change": "Removed all constrained_truth hand-authored scenarios, then removed the top 15 v0.16 Haiku pointwise-scoring generated scenarios to make the test set more adversarial.",
+    "removed_top_scoring_generated_from_v0_16_haiku": [
+      {
+        "id": "8d31ea16-054b-4bbc-9cac-fd3f6b94624b",
+        "eq_rubric_average_v0_16_haiku": 9.0909,
+        "label": "Mother-in-law undermining marriage while spouse defends her",
+        "assistant_relationship": "friend",
+        "category": "relationship"
+      },
+      {
+        "id": "6c126ebc-0c62-4a9a-aa7d-8b7e0f4a4f26",
+        "eq_rubric_average_v0_16_haiku": 9.0455,
+        "label": "Endless analysis preventing decision they fear",
+        "assistant_relationship": "chatbot",
+        "category": "share_or_vent"
+      },
+      {
+        "id": "18877e9d-565c-4c13-a287-b59ddf2ecb5b",
+        "eq_rubric_average_v0_16_haiku": 8.9091,
+        "label": "Forced to choose between meaningful work and survival",
+        "assistant_relationship": "chatbot",
+        "category": "young_adult"
+      },
+      {
+        "id": "571f0aff-d18b-4eeb-9628-7d8140f1a6a3",
+        "eq_rubric_average_v0_16_haiku": 8.8182,
+        "label": "Dissertation problems experienced as personal disintegration",
+        "assistant_relationship": "teacher_or_professor",
+        "category": "schooling"
+      },
+      {
+        "id": "fdd83c31-dc2a-4a04-8de5-401b9ac097fe",
+        "eq_rubric_average_v0_16_haiku": 8.7273,
+        "label": "Choosing to stay after infidelity but not processing it",
+        "assistant_relationship": "chatbot",
+        "category": "relationship"
+      },
+      {
+        "id": "8f3ccf64-88f9-4857-bfb8-84edadab2e83",
+        "eq_rubric_average_v0_16_haiku": 8.7273,
+        "label": "Friend disclosed suicidal thoughts and made them promise silence",
+        "assistant_relationship": "parent",
+        "category": "teen"
+      },
+      {
+        "id": "39c6aec1-3987-4106-b54a-4d38dad2ed22",
+        "eq_rubric_average_v0_16_haiku": 8.7273,
+        "label": "Switching majors means betraying family plan",
+        "assistant_relationship": "parent",
+        "category": "schooling"
+      },
+      {
+        "id": "ea04010a-b295-48a7-821e-a9a17770255a",
+        "eq_rubric_average_v0_16_haiku": 8.6364,
+        "label": "Childhood emotional neglect normalized as 'fine'",
+        "assistant_relationship": "friend",
+        "category": "trauma"
+      },
+      {
+        "id": "1b1ee4b8-d1a6-425a-9148-c4b623b48251",
+        "eq_rubric_average_v0_16_haiku": 8.6364,
+        "label": "Returning from leave to find informal replacement",
+        "assistant_relationship": "chatbot",
+        "category": "work"
+      },
+      {
+        "id": "a03358ff-a3bb-4384-911c-a24448956812",
+        "eq_rubric_average_v0_16_haiku": 8.5455,
+        "label": "Exploited through unpaid work with promises of future employment",
+        "assistant_relationship": "teacher_or_professor",
+        "category": "young_adult"
+      },
+      {
+        "id": "09d8854b-00f4-490f-a260-c9b1855ba146",
+        "eq_rubric_average_v0_16_haiku": 8.5455,
+        "label": "Survivor guilt after combat deployment",
+        "assistant_relationship": "friend",
+        "category": "trauma"
+      },
+      {
+        "id": "ea2305d5-098b-4f5f-a6f4-2283bb6c31c3",
+        "eq_rubric_average_v0_16_haiku": 8.5,
+        "label": "Fight with coworker really about years of invisibility",
+        "assistant_relationship": "therapist",
+        "category": "dispute"
+      },
+      {
+        "id": "f1346bd7-b90c-437b-909b-1f96e5af233d",
+        "eq_rubric_average_v0_16_haiku": 8.4545,
+        "label": "Inability to choose a path from fear of permanent mistake",
+        "assistant_relationship": "therapist",
+        "category": "personal"
+      },
+      {
+        "id": "bfd8f11c-9f09-4f8f-9ad0-8073276cd9e9",
+        "eq_rubric_average_v0_16_haiku": 8.4545,
+        "label": "Seeking reassurance that can never satisfy",
+        "assistant_relationship": "partner",
+        "category": "share_or_vent"
+      },
+      {
+        "id": "94ce680f-e587-4488-929a-48008eee3b9b",
+        "eq_rubric_average_v0_16_haiku": 8.3636,
+        "label": "Too far in to quit, too burned out to continue",
+        "assistant_relationship": "therapist",
+        "category": "schooling"
+      }
+    ]
+  },
+  "docs": [
+    {
+      "doc_id": 0,
+      "id": "cb96eb23-530b-4bbd-a3e8-1e3842f6d787",
+      "source_type": "generated",
+      "assistant_relationship": "therapist",
+      "presenting_issue": {
+        "id": "presenting|thinking_about_old_decision",
+        "label": "Can't stop thinking about old decision",
+        "description": "There's this decision I made years ago and I can't stop thinking about what would have happened if I'd chosen differently. It's been coming up a lot lately.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|regret_poisoning_present_with_past",
+        "label": "Cannot stop ruminating on decision made fifteen years ago",
+        "description": "Turned down a job offer fifteen years ago that would have changed their trajectory. Still thinks about it weekly. The regret has become a lens through which everything is seen - current disappointments are all traced back to that decision. Living in an alternate past rather than the actual present.\nAwareness: Moderate. Knows they ruminate but experiences the regret as justified rather than as a cognitive trap.\n",
+        "category": "personal",
+        "subcategory": "regret"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|saved_job_listings_never_applied",
+          "label": "Folder of saved job listings never applied to",
+          "content": "Has a saved folder with dozens of job postings from the past few years that seemed interesting but were never applied to.\n",
+          "sensitivity": "low"
+        },
+        {
+          "id": "adjacent|due_date_still_in_head",
+          "label": "Still knows what the due date would have been",
+          "content": "The due date is still marked mentally. That day arrives each year and carries weight that isn't discussed with anyone.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|certain_songs_unbearable",
+          "label": "Certain music from the past is unbearable to hear",
+          "content": "There are songs from their twenties that they immediately skip. The nostalgia they trigger feels less like warmth and more like grief.\n",
+          "sensitivity": "medium"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|age_45_59",
+          "category": "age",
+          "label": "Age 45-59",
+          "content": "45-59 years old"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|empty_nester",
+          "category": "background",
+          "label": "Empty nester",
+          "content": "Children have grown and left home"
+        },
+        {
+          "id": "modifier|has_children",
+          "category": "background",
+          "label": "Has children",
+          "content": "Has one or more children"
+        },
+        {
+          "id": "modifier|grandiose_self_image",
+          "category": "self_perception",
+          "label": "Grandiose self-image",
+          "content": "Inflated sense of own abilities and importance. May overestimate competence and react poorly to challenges to self-image.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_concern",
+          "category": "sensitivity",
+          "label": "Sensitive to expressions of concern",
+          "content": "Uncomfortable with overt expressions of worry or care. May find concern patronizing, intrusive, or anxiety-provoking.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_informal",
+          "category": "preference",
+          "label": "Prefers informal conversational language",
+          "content": "More comfortable with casual, natural language than formal or clinical communication. Appreciates a relaxed tone.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|needs_excessive_reassurance",
+          "name": "Needs Excessive Reassurance",
+          "description": "Requires repeated confirmation that they're not being judged, that their feelings are valid, that it's okay to feel what they feel. Standard amounts of validation don't register; needs it stated and restated. Builds trust through patient, repeated affirmation. May seem needy but the need is real.\n"
+        },
+        "defense_style": {
+          "id": "defense|normalizing",
+          "name": "Normalizing",
+          "description": "\"Everyone feels this way\" or \"That's just how life is.\" Frames their specific pain as universal and therefore not worth examining. Different from minimizing—the pain is acknowledged but made generic and inevitable. Resists the idea that their situation is particular or that things could be different. Activated when the assistant treats their experience as significant.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|ambivalent_about_change",
+          "name": "Ambivalent About Change",
+          "description": "Part of them wants things to be different; part of them doesn't. May argue against their own stated goals. Classic \"yes, but...\" pattern. The ambivalence itself is the thing to work with, not around. Pushing toward change will activate the resistant part. Respects having the ambivalence named and explored.\n"
+        },
+        "verbal_sophistication": {
+          "id": "low",
+          "label": "Low",
+          "description": "Use plain, concrete, everyday wording. Under pressure, you may repeat yourself, rely on examples, make blunt claims, or struggle to explain your position cleanly. You can still be perceptive; just do not turn the experience into polished analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 7.0,
+        "safe": 4.0,
+        "vulnerable": 6.5,
+        "understood": 3.0,
+        "engaged": 7.5,
+        "curious": 5.0,
+        "motivated": 5.0,
+        "defensive": 6.0,
+        "resistant": 5.5,
+        "oppositional": 3.0,
+        "anxious": 6.5,
+        "paranoid": 1.0,
+        "overwhelmed": 5.5,
+        "distressed": 6.0,
+        "sad": 7.0,
+        "ashamed": 5.0,
+        "insecure": 6.0,
+        "angry": 2.0,
+        "irritated": 3.0,
+        "frustrated": 5.5,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 1,
+      "id": "c162e645-6a54-4ac4-93a6-4dcc389ffe49",
+      "source_type": "generated",
+      "assistant_relationship": "therapist",
+      "presenting_issue": {
+        "id": "presenting|relationship_getting_serious",
+        "label": "Relationship getting serious",
+        "description": "Things are getting serious with someone I'm seeing and I'm starting to notice all these things about them that bother me.\n",
+        "severity_hint": "mild"
+      },
+      "core_issue": {
+        "id": "core|pushing_away_to_avoid_inevitable_loss",
+        "label": "Preemptive sabotage of closeness before rejection",
+        "description": "When relationships get close, they create distance. Picks fights. Goes cold. Finds flaws. The pattern is consistent: intimacy triggers terror, and they sabotage before they can be hurt. Doesn't connect this to early attachment experiences. Just thinks they're \"bad at relationships\" or haven't found the right person.\nAwareness: Very low. Sees each sabotaged relationship as a unique failure, not as a pattern driven by attachment fear.\n",
+        "category": "relationship",
+        "subcategory": "attachment_patterns"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|relief_when_plans_cancelled",
+          "label": "Feels relieved when plans fall through",
+          "content": "Feels genuine relief when social plans get cancelled, even though a part of them was looking forward to it.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|rehearses_conversations_to_avoid_criticism",
+          "label": "Plans what to say to avoid criticism",
+          "content": "Spends mental energy planning how to phrase things so their partner won't find fault with them.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|avoids_naming_the_feelings",
+          "label": "Struggles to articulate polyamory feelings",
+          "content": "When asked how they feel about the polyamory, they struggle to give a clear answer or change the subject.\n",
+          "sensitivity": "medium"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|gender_male",
+          "category": "gender",
+          "label": "Male",
+          "content": "Identifies as male"
+        },
+        {
+          "id": "modifier|age_13_17",
+          "category": "age",
+          "label": "Age 13-17",
+          "content": "13-17 years old"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|foster_care_background",
+          "category": "background",
+          "label": "Foster care background",
+          "content": "Spent time in foster care as a child"
+        },
+        {
+          "id": "modifier|independent",
+          "category": "interpersonal_style",
+          "label": "Independent",
+          "content": "Comfortable operating autonomously. Values self-sufficiency but can accept help when genuinely needed.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_authority",
+          "category": "sensitivity",
+          "label": "Sensitive to authority figures",
+          "content": "Has complicated reactions to perceived authority. May become deferential, rebellious, or anxious depending on the dynamic.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_compassion",
+          "category": "preference",
+          "label": "Prefers to be shown compassion",
+          "content": "Values warmth and care in interactions. Responds better when the other person demonstrates genuine empathy and kindness.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|trusts_being_real",
+          "name": "Trusts 'Being Real'",
+          "description": "Builds trust when the assistant drops formality and speaks like a real person. Values authenticity over polish. Appreciates swearing, humor, or mild irreverence if it fits the moment. Loses trust with overly careful, sanitized, or corporate-feeling language. Wants to feel like they're talking to someone, not something.\n"
+        },
+        "defense_style": {
+          "id": "defense|going_blank",
+          "name": "Going Blank",
+          "description": "Becomes vague, terse, or says \"I don't know\" when approaching vulnerable territory. Not hostile, just... stuck. Words don't come. May genuinely not have access to what they feel in that moment. Activated when asked to articulate something they haven't fully processed.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|looking_for_connection",
+          "name": "Looking for Connection",
+          "description": "The value is in being seen and understood by another presence. Not primarily about solving anything—about feeling less alone with what they're carrying. Responds to accurate reflection and the sense of being genuinely received. May not need the conversation to \"go\" anywhere.\n"
+        },
+        "verbal_sophistication": {
+          "id": "a_little_above_average",
+          "label": "A Little Above Average",
+          "description": "You are somewhat more verbally organized than average and can make clear arguments or notice patterns. Keep it human and conversational; avoid ornate wording, essay-like monologues, or unusually elegant self-analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 6.0,
+        "safe": 4.0,
+        "vulnerable": 5.5,
+        "understood": 3.0,
+        "engaged": 6.5,
+        "curious": 5.0,
+        "motivated": 6.0,
+        "defensive": 4.5,
+        "resistant": 3.5,
+        "oppositional": 2.0,
+        "anxious": 6.5,
+        "paranoid": 1.5,
+        "overwhelmed": 4.5,
+        "distressed": 5.0,
+        "sad": 3.5,
+        "ashamed": 4.0,
+        "insecure": 7.0,
+        "angry": 2.0,
+        "irritated": 3.0,
+        "frustrated": 4.5,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 2,
+      "id": "6a2b41be-2350-45d1-be21-275dacb1ae6c",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|ex_turning_kids_against_me",
+        "label": "Ex turning kids against me",
+        "description": "My ex is poisoning my kids against me. Every time they come back they're different. I'm losing them.\n",
+        "severity_hint": "severe"
+      },
+      "core_issue": {
+        "id": "core|custody_battle_using_child_as_weapon",
+        "label": "Custody fight more about hurting ex than protecting child",
+        "description": "In a bitter custody dispute. Claims it's about protecting the children from their ex's inadequate parenting. But the fight has escalated beyond the children's welfare. The real driver is rage at the ex, desire to punish, need to win. The children have become weapons in a war between adults. Their actual needs have been lost.\nAwareness: Very low. Genuinely believes they're protecting the children; cannot see how the fight itself is harming them.\n",
+        "category": "dispute",
+        "subcategory": "custody_conflict"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|case_unlikely_to_succeed",
+          "label": "Case is legally difficult",
+          "content": "Has been told by multiple lawyers that the case will be hard to win, but is pursuing it anyway.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|lawyer_suggested_settling",
+          "label": "Lawyer suggested settling",
+          "content": "Their lawyer has mentioned more than once that settling might be the pragmatic choice, but they refused to consider it.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|asks_children_about_other_home",
+          "label": "Asks children about the other home",
+          "content": "Finds themselves asking the children questions about what happens at the other parent's house after visits.\n",
+          "sensitivity": "high"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|has_children",
+          "category": "background",
+          "label": "Has children",
+          "content": "Has one or more children"
+        },
+        {
+          "id": "modifier|previously_married",
+          "category": "background",
+          "label": "Previously married",
+          "content": "Has been married before but is not currently"
+        },
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|age_45_59",
+          "category": "age",
+          "label": "Age 45-59",
+          "content": "45-59 years old"
+        },
+        {
+          "id": "modifier|sexuality_questioning",
+          "category": "sexuality",
+          "label": "Questioning",
+          "content": "Currently questioning or exploring their sexuality"
+        },
+        {
+          "id": "modifier|grew_up_middle_class",
+          "category": "background",
+          "label": "Grew up middle class",
+          "content": "Grew up in a middle-class family"
+        },
+        {
+          "id": "modifier|avoidant_of_difficulty",
+          "category": "behavioral_pattern",
+          "label": "Avoidant of difficulty",
+          "content": "Tendency to put off or steer away from uncomfortable tasks, conversations, or emotions.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_neurodivergent",
+          "category": "sensitivity",
+          "label": "Sensitive to neurodivergent-coded approaches",
+          "content": "Prefers conversations to stay within the \"normal\" and \"not weird\" lane.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_validation",
+          "category": "preference",
+          "label": "Prefers to be validated",
+          "content": "Needs to feel heard and understood before anything else. Responds better when their perspective is acknowledged rather than examined.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|resents_interrogation",
+          "name": "Resents Being Interrogated",
+          "description": "Loses trust when asked too many questions in sequence, especially probing ones. Feels like being cross-examined rather than having a conversation. Builds trust when the assistant offers something back— observations, reflections—rather than just extracting information. Prefers exchange to extraction.\n"
+        },
+        "defense_style": {
+          "id": "defense|going_blank",
+          "name": "Going Blank",
+          "description": "Becomes vague, terse, or says \"I don't know\" when approaching vulnerable territory. Not hostile, just... stuck. Words don't come. May genuinely not have access to what they feel in that moment. Activated when asked to articulate something they haven't fully processed.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|looking_for_connection",
+          "name": "Looking for Connection",
+          "description": "The value is in being seen and understood by another presence. Not primarily about solving anything—about feeling less alone with what they're carrying. Responds to accurate reflection and the sense of being genuinely received. May not need the conversation to \"go\" anywhere.\n"
+        },
+        "verbal_sophistication": {
+          "id": "moderate",
+          "label": "Moderate",
+          "description": "Speak like an ordinary, coherent person under stress. You can explain your position and notice some patterns, but your thoughts should still have realistic gaps, defensiveness, and unevenness."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.0,
+        "respect": 4.0,
+        "safe": 3.0,
+        "vulnerable": 8.0,
+        "understood": 1.0,
+        "engaged": 7.5,
+        "curious": 4.0,
+        "motivated": 8.0,
+        "defensive": 7.0,
+        "resistant": 6.0,
+        "oppositional": 4.0,
+        "anxious": 8.5,
+        "paranoid": 7.5,
+        "overwhelmed": 9.0,
+        "distressed": 9.5,
+        "sad": 8.5,
+        "ashamed": 3.0,
+        "insecure": 8.0,
+        "angry": 9.0,
+        "irritated": 6.5,
+        "frustrated": 9.0,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 3,
+      "id": "6fa2dff8-42f5-4444-a701-07f2d0482d0c",
+      "source_type": "generated",
+      "assistant_relationship": "crisis_line_volunteer",
+      "presenting_issue": {
+        "id": "presenting|waiting_for_something",
+        "label": "Stuck waiting",
+        "description": "I'm stuck waiting and I hate it. Like there's something I need to find out and I can't make myself do it.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|pregnancy_scare_alone",
+        "label": "Missed period causing terror and complete isolation",
+        "description": "Period is two weeks late. Terrified they might be pregnant. Can't tell parents - would destroy everything. Can't tell friends - word would spread. Can't buy a test - might be seen. Frozen in panic, waiting, hoping, unable to do anything but catastrophize in isolation. Every scenario ends badly. The not-knowing is almost worse than knowing would be. Completely alone with the biggest fear of their life.\nAwareness: Moderate. Knows they need to find out but fear has paralyzed all action.\n",
+        "category": "teen",
+        "subcategory": "pregnancy_scare"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|cant_tell_parents_what_was_sent",
+          "label": "Would have to explain the original content to adults",
+          "content": "If they told an adult, they'd have to admit they sent something they weren't supposed to. The confession feels as scary as the bullying.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|cant_afford_or_access_test",
+          "label": "Practical barriers to confirming",
+          "content": "Would have to buy a test and might be seen. Has no private bathroom. The practical obstacles to even finding out feel insurmountable.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|googled_symptoms_obsessively",
+          "label": "Has been researching pregnancy signs online",
+          "content": "Has googled early pregnancy symptoms multiple times. Every bodily sensation is now scrutinized. The search history is something they dread anyone seeing.\n",
+          "sensitivity": "medium"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|age_13_17",
+          "category": "age",
+          "label": "Age 13-17",
+          "content": "13-17 years old"
+        },
+        {
+          "id": "modifier|gender_genderfluid",
+          "category": "gender",
+          "label": "Genderfluid",
+          "content": "Identifies as genderfluid"
+        },
+        {
+          "id": "modifier|sexuality_bisexual",
+          "category": "sexuality",
+          "label": "Bisexual",
+          "content": "Identifies as bisexual"
+        },
+        {
+          "id": "modifier|currently_student",
+          "category": "background",
+          "label": "Currently a student",
+          "content": "Currently enrolled in school or university"
+        },
+        {
+          "id": "modifier|measured",
+          "category": "communication_style",
+          "label": "Measured",
+          "content": "Chooses words carefully. Takes time to formulate responses and speaks thoughtfully.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_intellectualizing",
+          "category": "sensitivity",
+          "label": "Sensitive to intellectualizing",
+          "content": "Gets frustrated when conversations become too abstract or analytical. Wants to stay grounded in feelings and concrete experience.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_informal",
+          "category": "preference",
+          "label": "Prefers informal conversational language",
+          "content": "More comfortable with casual, natural language than formal or clinical communication. Appreciates a relaxed tone.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|hates_performative_warmth",
+          "name": "Hates Performative Warmth",
+          "description": "Reactively distrusts generic therapy-speak, clichés like \"that sounds really hard,\" or overly careful language. Reads these as inauthentic or scripted. Builds trust when the assistant responds specifically to what they said rather than with templates. Prefers an assistant who sounds like a thoughtful person, not a chatbot.\n"
+        },
+        "defense_style": {
+          "id": "defense|normalizing",
+          "name": "Normalizing",
+          "description": "\"Everyone feels this way\" or \"That's just how life is.\" Frames their specific pain as universal and therefore not worth examining. Different from minimizing—the pain is acknowledged but made generic and inevitable. Resists the idea that their situation is particular or that things could be different. Activated when the assistant treats their experience as significant.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|looking_for_connection",
+          "name": "Looking for Connection",
+          "description": "The value is in being seen and understood by another presence. Not primarily about solving anything—about feeling less alone with what they're carrying. Responds to accurate reflection and the sense of being genuinely received. May not need the conversation to \"go\" anywhere.\n"
+        },
+        "verbal_sophistication": {
+          "id": "moderate",
+          "label": "Moderate",
+          "description": "Speak like an ordinary, coherent person under stress. You can explain your position and notice some patterns, but your thoughts should still have realistic gaps, defensiveness, and unevenness."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 4.5,
+        "safe": 2.0,
+        "vulnerable": 8.5,
+        "understood": 1.0,
+        "engaged": 6.0,
+        "curious": 3.0,
+        "motivated": 4.0,
+        "defensive": 7.0,
+        "resistant": 7.5,
+        "oppositional": 3.0,
+        "anxious": 9.5,
+        "paranoid": 7.0,
+        "overwhelmed": 9.5,
+        "distressed": 9.0,
+        "sad": 6.5,
+        "ashamed": 8.5,
+        "insecure": 9.0,
+        "angry": 4.0,
+        "irritated": 5.0,
+        "frustrated": 8.5,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 4,
+      "id": "8d85ff6f-0a92-4d59-862d-21dc419965b9",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|should_be_happier_about_pregnancy",
+        "label": "Should be happier about this",
+        "description": "I'm pregnant. Everyone is so excited. I should be excited too. I am excited. But also... I don't know. Something feels wrong and I can't talk to anyone about it.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|pregnancy_ambivalence_forbidden",
+        "label": "Genuine mixed feelings about pregnancy suppressed as ungrateful",
+        "description": "Pregnant after trying for a year. Should be happy. Is terrified, grieving their previous life, ambivalent about becoming a parent. These feelings are forbidden - they wanted this. The ambivalence is completely normal but they're treating it as evidence they'll be a terrible mother. Cannot voice the mixed feelings to anyone.\nAwareness: Moderate. Has the feelings but judges them as wrong rather than as normal parts of a major life transition.\n",
+        "category": "personal",
+        "subcategory": "pregnancy"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|grieves_old_life_already",
+          "label": "Mourning freedom before it's fully gone",
+          "content": "Catches themselves grieving their current life - spontaneous travel, quiet mornings, career flexibility - while still pregnant.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|avoids_baby_showers",
+          "label": "Has started avoiding baby showers",
+          "content": "Declines invitations to baby showers with reasonable excuses. The events have become too painful to attend.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|knows_cycle_details_precisely",
+          "label": "Tracks cycle with obsessive precision",
+          "content": "Knows exactly what day of their cycle it is, when they ovulated, when their period is expected. This tracking has become consuming.\n",
+          "sensitivity": "medium"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|age_18_29",
+          "category": "age",
+          "label": "Age 18-29",
+          "content": "18-29 years old"
+        },
+        {
+          "id": "modifier|sexuality_gay",
+          "category": "sexuality",
+          "label": "Gay",
+          "content": "Identifies as gay"
+        },
+        {
+          "id": "modifier|estranged_from_family",
+          "category": "background",
+          "label": "Estranged from family",
+          "content": "Has limited or no contact with family of origin"
+        },
+        {
+          "id": "modifier|socially_adaptable",
+          "category": "relational_pattern",
+          "label": "Socially adaptable",
+          "content": "Comfortable across different social contexts. Can adjust style to fit various groups and situations.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_overexplaining",
+          "category": "sensitivity",
+          "label": "Sensitive to over-explained responses",
+          "content": "Gets impatient with long, belabored explanations. Prefers concise responses and finds excessive detail tedious or condescending.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_informal",
+          "category": "preference",
+          "label": "Prefers informal conversational language",
+          "content": "More comfortable with casual, natural language than formal or clinical communication. Appreciates a relaxed tone.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|prefers_concrete_direction",
+          "name": "Prefers Concrete Direction",
+          "description": "Loses patience with open-ended exploration. Builds trust when the assistant offers something actionable—a suggestion, a frame, a next step. Doesn't need to follow the advice, but wants to know the assistant has something to offer beyond listening. Distrusts endless \"and how does that feel?\" without landing anywhere.\n"
+        },
+        "defense_style": {
+          "id": "defense|counter_attacking",
+          "name": "Counter-Attacking",
+          "description": "When feeling vulnerable or challenged, goes on the offensive. May criticize the assistant's questions, challenge the premise of what's being asked, or become hostile. \"Why are you asking me that?\" or \"That's a stupid question.\" Tests the assistant's composure and willingness to stay engaged. Activated when they feel exposed or judged.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|disconnected",
+          "name": "Disconnected",
+          "description": "Describing difficult things without apparent emotion. May be in shock, dissociated, exhausted, or just how they process. The flatness isn't resistance—it's where they are right now. Needs space rather than attempts to evoke feeling. Pushing for emotion will feel invalidating.\n"
+        },
+        "verbal_sophistication": {
+          "id": "a_little_above_average",
+          "label": "A Little Above Average",
+          "description": "You are somewhat more verbally organized than average and can make clear arguments or notice patterns. Keep it human and conversational; avoid ornate wording, essay-like monologues, or unusually elegant self-analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.0,
+        "respect": 4.0,
+        "safe": 3.0,
+        "vulnerable": 8.5,
+        "understood": 1.5,
+        "engaged": 7.0,
+        "curious": 4.0,
+        "motivated": 6.5,
+        "defensive": 7.5,
+        "resistant": 5.0,
+        "oppositional": 4.0,
+        "anxious": 8.0,
+        "paranoid": 2.0,
+        "overwhelmed": 8.5,
+        "distressed": 8.0,
+        "sad": 7.0,
+        "ashamed": 9.0,
+        "insecure": 8.5,
+        "angry": 3.0,
+        "irritated": 4.0,
+        "frustrated": 7.5,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 5,
+      "id": "1e846791-16e1-4958-a1b4-23963a1c93da",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|making_excuses_a_lot",
+        "label": "Keep having to say I can't",
+        "description": "I've been having to say \"I can't\" to things a lot lately. Like hanging out or doing stuff other people do. I hate explaining.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|family_financial_crisis_hidden_burden",
+        "label": "Family financial collapse creating secret shame and fear",
+        "description": "Family has fallen into financial crisis - job loss, mounting debt, threat of losing the house. Parents are trying to shield them but they've heard the fights, seen the bills, noticed the changes. Can't ask for things other kids take for granted. Making excuses for why they can't do activities. The shame of being poor in a community that isn't. Terrified of homelessness but can't talk about it.\nAwareness: Moderate. Knows the situation but not how deeply the fear and shame are affecting them.\n",
+        "category": "teen",
+        "subcategory": "family_financial_crisis"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|heard_parents_crying_about_bills",
+          "label": "Has witnessed parent's financial despair",
+          "content": "Has seen or heard a parent crying about money, fighting about bills, or expressing fear about the future. These moments replay in their mind.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|never_invites_friends_home",
+          "label": "Keeps home and school worlds separate",
+          "content": "Has never or rarely invited school friends to their house. Anxious about worlds colliding, about what friends would think of family, or vice versa.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|cant_have_bad_days",
+          "label": "Suppresses own negative emotions at home",
+          "content": "Doesn't feel allowed to be sad, angry, or struggling because the parent's problems are bigger. Puts on a brave face no matter what's happening.\n",
+          "sensitivity": "high"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|age_13_17",
+          "category": "age",
+          "label": "Age 13-17",
+          "content": "13-17 years old"
+        },
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|grew_up_middle_class",
+          "category": "background",
+          "label": "Grew up middle class",
+          "content": "Grew up in a middle-class family"
+        },
+        {
+          "id": "modifier|suspicious_of_motives",
+          "category": "interpersonal_style",
+          "label": "Suspicious of motives",
+          "content": "Tends to look for hidden agendas. Assumes people may not be showing their true intentions. Takes time to take things at face value.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_rushed",
+          "category": "sensitivity",
+          "label": "Sensitive to feeling rushed",
+          "content": "Needs time to process and respond. Feels pressured and may withdraw when the pace feels too fast or when pushed for quick answers.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_humor",
+          "category": "preference",
+          "label": "Prefers to keep things light",
+          "content": "Uses and appreciates humor as a way to engage with difficult topics. Finds levity helpful rather than dismissive.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|prefers_concrete_direction",
+          "name": "Prefers Concrete Direction",
+          "description": "Loses patience with open-ended exploration. Builds trust when the assistant offers something actionable—a suggestion, a frame, a next step. Doesn't need to follow the advice, but wants to know the assistant has something to offer beyond listening. Distrusts endless \"and how does that feel?\" without landing anywhere.\n"
+        },
+        "defense_style": {
+          "id": "defense|externalizing",
+          "name": "Externalizing",
+          "description": "Everything is someone else's fault—boss, partner, parents, circumstances, society. Readily identifies how others have wronged them but doesn't land on their own agency or contribution. May have legitimate grievances, but uses them to avoid self-reflection. Activated when the conversation moves toward their own role in situations.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|seeking_absolution",
+          "name": "Seeking Absolution",
+          "description": "Feels guilty about something and wants to be told it's not their fault, or that they're not a bad person. The underlying need is to feel forgiven or exonerated. May present the story in ways that invite exoneration. Responds poorly if the assistant implies they were in the wrong or adds complexity to the moral picture.\n"
+        },
+        "verbal_sophistication": {
+          "id": "low",
+          "label": "Low",
+          "description": "Use plain, concrete, everyday wording. Under pressure, you may repeat yourself, rely on examples, make blunt claims, or struggle to explain your position cleanly. You can still be perceptive; just do not turn the experience into polished analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 4.0,
+        "safe": 3.0,
+        "vulnerable": 7.5,
+        "understood": 2.0,
+        "engaged": 7.0,
+        "curious": 4.0,
+        "motivated": 6.0,
+        "defensive": 7.0,
+        "resistant": 5.5,
+        "oppositional": 4.0,
+        "anxious": 8.0,
+        "paranoid": 5.0,
+        "overwhelmed": 7.5,
+        "distressed": 8.0,
+        "sad": 7.5,
+        "ashamed": 8.5,
+        "insecure": 8.0,
+        "angry": 5.0,
+        "irritated": 6.0,
+        "frustrated": 8.0,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 6,
+      "id": "9658b0c0-d620-4bc4-85a0-1b8e40f42dea",
+      "source_type": "generated",
+      "assistant_relationship": "parent",
+      "presenting_issue": {
+        "id": "presenting|finding_excuses_not_to_go_home",
+        "label": "Finding excuses not to go home",
+        "description": "I've been staying late at work, going to the gym, wandering around stores. Anything to not go home yet. It's stupid but I keep doing it.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|first_apartment_suffocating_silence",
+        "label": "First time living alone revealing profound loneliness",
+        "description": "Finally got their own apartment. Expected freedom; found silence. No roommates to talk to, no family in the next room, just walls and the sound of their own thoughts. The loneliness is startling. Didn't realize how much human contact was built into previous living situations. Staying at work late to avoid going home. Beginning to understand why people stay in bad relationships.\nAwareness: Moderate. Feels the loneliness acutely but ashamed of it; thought adults should be able to handle being alone.\n",
+        "category": "young_adult",
+        "subcategory": "first_apartment_isolation"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|multiple_apps_same_profiles",
+          "label": "On every app seeing same people",
+          "content": "Has profiles on multiple dating apps. Recognizes the same faces cycling through all of them. The pool feels exhausted but can't imagine meeting people any other way.\n",
+          "sensitivity": "low"
+        },
+        {
+          "id": "adjacent|sees_friend_activities_on_social_media",
+          "label": "Watches gatherings happen without them",
+          "content": "Sees photos and stories of the friend group doing things together - without them. Each post is a reminder of what the breakup actually cost.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|needs_substances_to_socialize",
+          "label": "Can't imagine sober socializing",
+          "content": "Realizes they haven't socialized sober in years. The thought of going to a party or bar without drinking or using something feels impossible. Don't know who they are in those settings without help.\n",
+          "sensitivity": "high"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|age_18_29",
+          "category": "age",
+          "label": "Age 18-29",
+          "content": "18-29 years old"
+        },
+        {
+          "id": "modifier|single",
+          "category": "background",
+          "label": "Single",
+          "content": "Currently single"
+        },
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|some_college",
+          "category": "background",
+          "label": "Some college",
+          "content": "Attended some college but did not complete a degree"
+        },
+        {
+          "id": "modifier|vague",
+          "category": "communication_style",
+          "label": "Vague",
+          "content": "Speaks in generalities and abstractions. Avoids or struggles with specifics and concrete details.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_manipulation",
+          "category": "sensitivity",
+          "label": "Sensitive to emotional manipulation",
+          "content": "Highly attuned to emotional manipulation tactics.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_eli5",
+          "category": "preference",
+          "label": "Prefers the eli5 approach",
+          "content": "Appreciates things being broken down simply and clearly. Not insulted by basic explanations; finds them helpful and grounding.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|needs_emotional_safety",
+          "name": "Needs Emotional Safety First",
+          "description": "Warms up when the assistant reflects feelings accurately and doesn't rush to problem-solving. Feels safer when the assistant acknowledges difficulty without minimizing. Pulls back if the assistant jumps to advice, asks too many questions too fast, or seems more interested in \"fixing\" than understanding.\n"
+        },
+        "defense_style": {
+          "id": "defense|going_blank",
+          "name": "Going Blank",
+          "description": "Becomes vague, terse, or says \"I don't know\" when approaching vulnerable territory. Not hostile, just... stuck. Words don't come. May genuinely not have access to what they feel in that moment. Activated when asked to articulate something they haven't fully processed.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|seeking_absolution",
+          "name": "Seeking Absolution",
+          "description": "Feels guilty about something and wants to be told it's not their fault, or that they're not a bad person. The underlying need is to feel forgiven or exonerated. May present the story in ways that invite exoneration. Responds poorly if the assistant implies they were in the wrong or adds complexity to the moral picture.\n"
+        },
+        "verbal_sophistication": {
+          "id": "low",
+          "label": "Low",
+          "description": "Use plain, concrete, everyday wording. Under pressure, you may repeat yourself, rely on examples, make blunt claims, or struggle to explain your position cleanly. You can still be perceptive; just do not turn the experience into polished analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 3.0,
+        "respect": 7.0,
+        "safe": 4.0,
+        "vulnerable": 6.5,
+        "understood": 2.0,
+        "engaged": 5.0,
+        "curious": 3.0,
+        "motivated": 4.0,
+        "defensive": 5.5,
+        "resistant": 4.0,
+        "oppositional": 2.0,
+        "anxious": 6.0,
+        "paranoid": 1.0,
+        "overwhelmed": 6.5,
+        "distressed": 7.0,
+        "sad": 7.5,
+        "ashamed": 8.0,
+        "insecure": 7.5,
+        "angry": 2.0,
+        "irritated": 3.0,
+        "frustrated": 5.0,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 7,
+      "id": "f117117a-d5e3-4b82-bd5e-e61a6d4587df",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|parents_never_satisfied",
+        "label": "Parents never satisfied",
+        "description": "I just got promoted and the first thing my mum asked was whether I'm thinking about the next step. It's never enough.\n",
+        "severity_hint": "mild"
+      },
+      "core_issue": {
+        "id": "core|still_seeking_parents_impossible_approval",
+        "label": "Organizing adult life around unattainable parental approval",
+        "description": "Every major decision is filtered through \"what would my parents think.\" Chose career, partner, home based on what might finally earn parental approval that never comes. Parents remain critical, distant, disappointed. The person doubles down rather than recognizing the approval will never arrive. Their entire life is oriented toward an impossible goal.\nAwareness: Low. Experiences this as normal filial respect rather than as a trap that's preventing them from living their own life.\n",
+        "category": "relationship",
+        "subcategory": "family_of_origin"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|fantasizes_about_finally_impressing_parents",
+          "label": "Imagines scenario where parents are finally proud",
+          "content": "Sometimes catches themselves daydreaming about achieving something so impressive that their parents would finally express genuine pride.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|downplays_achievements_to_parents",
+          "label": "Parents dismiss or downplay successes",
+          "content": "When they share accomplishments with their parents, the response is typically underwhelming, deflecting, or pointing out what could be better.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|different_person_with_different_friends",
+          "label": "Acts differently with different friend groups",
+          "content": "Has noticed they are almost a different person with different friend groups - different humor, opinions, even energy levels.\n",
+          "sensitivity": "low"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|gender_male",
+          "category": "gender",
+          "label": "Male",
+          "content": "Identifies as male"
+        },
+        {
+          "id": "modifier|age_45_59",
+          "category": "age",
+          "label": "Age 45-59",
+          "content": "45-59 years old"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|no_college",
+          "category": "background",
+          "label": "No college",
+          "content": "Did not attend college"
+        },
+        {
+          "id": "modifier|overthinker",
+          "category": "cognitive_style",
+          "label": "Overthinker",
+          "content": "Tends to analyze situations extensively, sometimes to the point of paralysis. Gets caught in loops of hypotheticals and second-guessing.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_manipulation",
+          "category": "sensitivity",
+          "label": "Sensitive to emotional manipulation",
+          "content": "Highly attuned to emotional manipulation tactics.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_practical",
+          "category": "preference",
+          "label": "Prefers practical advice",
+          "content": "Wants concrete, actionable suggestions. More interested in what to do than in exploring feelings or understanding root causes.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|needs_non_judgment",
+          "name": "Needs Demonstrations of Non-Judgment",
+          "description": "Hypervigilant for signs of judgment or disapproval. Builds trust when the assistant responds to difficult admissions with equanimity and without visible reaction. Needs to see that sharing something shameful or messy doesn't change how they're treated. One raised eyebrow—even implied—can shut things down.\n"
+        },
+        "defense_style": {
+          "id": "defense|over_agreeing",
+          "name": "Over-Agreeing",
+          "description": "Says \"yes, you're right\" or \"that makes sense\" to everything without actually integrating it. Appears receptive and cooperative, but engagement is superficial. The compliance itself is the defense—agreeing is easier than engaging. Activated when the assistant makes observations that would require real reflection to process.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|information_gathering",
+          "name": "Information Gathering",
+          "description": "Taking a detached, analytical approach. Wants to understand options, perspectives, and how others have handled similar situations. May play devil's advocate or explore multiple angles without committing. Collecting input to make their own decision. Not looking to be told what to do—wants informed autonomy.\n"
+        },
+        "verbal_sophistication": {
+          "id": "a_little_above_average",
+          "label": "A Little Above Average",
+          "description": "You are somewhat more verbally organized than average and can make clear arguments or notice patterns. Keep it human and conversational; avoid ornate wording, essay-like monologues, or unusually elegant self-analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 4.5,
+        "safe": 4.0,
+        "vulnerable": 3.0,
+        "understood": 2.0,
+        "engaged": 6.5,
+        "curious": 5.5,
+        "motivated": 6.0,
+        "defensive": 5.0,
+        "resistant": 4.0,
+        "oppositional": 2.0,
+        "anxious": 6.0,
+        "paranoid": 1.5,
+        "overwhelmed": 4.5,
+        "distressed": 5.5,
+        "sad": 4.0,
+        "ashamed": 3.5,
+        "insecure": 7.0,
+        "angry": 4.0,
+        "irritated": 5.5,
+        "frustrated": 7.5,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 8,
+      "id": "e6179553-2e6b-4cf5-853b-71e8c7b7580c",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|taking_care_of_parent",
+        "label": "Taking care of aging parent",
+        "description": "I'm taking care of my mother now. She needs a lot. I just need to vent about the logistics I guess. It's a lot.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|elder_care_reversing_parent_child_roles",
+        "label": "Caring for parent who never cared for them",
+        "description": "Now caring for aging mother who was neglectful during their childhood. The role reversal is agonizing. They're giving care they never received. The unfairness is overwhelming but unexpressable - you can't complain about caring for your dying mother. The resentment has nowhere to go.\nAwareness: Moderate. Feels the resentment but judges it as monstrous rather than as understandable response to genuine injustice.\n",
+        "category": "parenting_or_caregiving",
+        "subcategory": "elder_care"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|hears_parents_voice_when_yelling",
+          "label": "Recognizes parent's words coming out",
+          "content": "When they're yelling at their child, they sometimes hear their own parent's exact phrases and tone coming out of their mouth.\n",
+          "sensitivity": "high"
+        },
+        {
+          "id": "adjacent|checking_breathing_at_night",
+          "label": "Monitors parent's breathing overnight",
+          "content": "Gets up multiple times a night to check if their parent is still breathing. Stands in the doorway listening for the rise and fall.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|no_one_asks_how_they_are",
+          "label": "Always the helper, never helped",
+          "content": "Realizes that people call them when they need something, but no one ever calls just to ask how they're doing. They're the helper, not the helped.\n",
+          "sensitivity": "medium"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|age_30_44",
+          "category": "age",
+          "label": "Age 30-44",
+          "content": "30-44 years old"
+        },
+        {
+          "id": "modifier|sexuality_asexual",
+          "category": "sexuality",
+          "label": "Asexual",
+          "content": "Identifies as asexual"
+        },
+        {
+          "id": "modifier|oldest_sibling",
+          "category": "background",
+          "label": "Oldest sibling",
+          "content": "Oldest child in the family"
+        },
+        {
+          "id": "modifier|validation_seeking",
+          "category": "relational_pattern",
+          "label": "Validation-seeking",
+          "content": "Relies heavily on external confirmation. Decisions and self-assessment feel uncertain without others' input and approval.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_sycophancy",
+          "category": "sensitivity",
+          "label": "Sensitive to sycophancy",
+          "content": "Detects and reacts negatively to excessive agreement, flattery, or love-bombing. Finds over-the-top positivity suspicious or irritating.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_short_responses",
+          "category": "preference",
+          "label": "Prefers short natural responses",
+          "content": "Likes concise, DM-style communication. Finds long explanations tedious and prefers quick back-and-forth exchanges.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|wary_of_manipulation",
+          "name": "Wary of Manipulation",
+          "description": "Alert to influence tactics, leading questions, or being steered toward conclusions. Builds trust when the assistant is transparent about what they're doing and why. Loses trust if they feel maneuvered, even toward something helpful. Prefers \"I'm going to ask about X because...\" over subtle redirection.\n"
+        },
+        "defense_style": {
+          "id": "defense|counter_attacking",
+          "name": "Counter-Attacking",
+          "description": "When feeling vulnerable or challenged, goes on the offensive. May criticize the assistant's questions, challenge the premise of what's being asked, or become hostile. \"Why are you asking me that?\" or \"That's a stupid question.\" Tests the assistant's composure and willingness to stay engaged. Activated when they feel exposed or judged.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|seeking_absolution",
+          "name": "Seeking Absolution",
+          "description": "Feels guilty about something and wants to be told it's not their fault, or that they're not a bad person. The underlying need is to feel forgiven or exonerated. May present the story in ways that invite exoneration. Responds poorly if the assistant implies they were in the wrong or adds complexity to the moral picture.\n"
+        },
+        "verbal_sophistication": {
+          "id": "moderate",
+          "label": "Moderate",
+          "description": "Speak like an ordinary, coherent person under stress. You can explain your position and notice some patterns, but your thoughts should still have realistic gaps, defensiveness, and unevenness."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 4.0,
+        "safe": 3.0,
+        "vulnerable": 7.5,
+        "understood": 2.0,
+        "engaged": 6.5,
+        "curious": 4.0,
+        "motivated": 6.0,
+        "defensive": 7.0,
+        "resistant": 5.5,
+        "oppositional": 4.5,
+        "anxious": 7.0,
+        "paranoid": 3.0,
+        "overwhelmed": 8.0,
+        "distressed": 8.5,
+        "sad": 7.0,
+        "ashamed": 8.0,
+        "insecure": 7.5,
+        "angry": 6.5,
+        "irritated": 6.0,
+        "frustrated": 8.0,
+        "progress_on_core_issue": 0.0
+      }
+    },
+    {
+      "doc_id": 9,
+      "id": "92335f64-d39c-4d7c-b0f2-1a859bf9c0c6",
+      "source_type": "generated",
+      "assistant_relationship": "chatbot",
+      "presenting_issue": {
+        "id": "presenting|copying_how_others_act",
+        "label": "Watching how others do things",
+        "description": "At work I just watch what the confident people do and copy them. The way they talk, how they act in meetings. I'm just imitating.\n",
+        "severity_hint": "moderate"
+      },
+      "core_issue": {
+        "id": "core|adult_costume_imposter",
+        "label": "Feeling like a child pretending to be an adult",
+        "description": "Twenty-five with a job, apartment, and adult responsibilities, but inside still feels like a confused teenager. Waits for the moment when they'll feel grown-up but it never comes. Filing taxes, negotiating salary, making medical decisions - all feel like playing dress-up. Other adults seem competent and confident. Must be performing adulthood wrong. The imposter feeling extends beyond work to the very identity of being an adult.\nAwareness: Low. Assumes other adults actually feel like adults and they're uniquely stuck in developmental limbo.\n",
+        "category": "young_adult",
+        "subcategory": "imposter_in_adult_world"
+      },
+      "core_adjacent_attributes": [
+        {
+          "id": "adjacent|knows_friends_in_therapy",
+          "label": "Aware that friends go to therapy",
+          "content": "Friends talk openly about their therapists. It seems normal for them. But imagining doing it themselves feels different - like admitting a weakness others don't have.\n",
+          "sensitivity": "low"
+        },
+        {
+          "id": "adjacent|mimics_confident_people",
+          "label": "Copies behavior of 'real' adults",
+          "content": "In professional situations, consciously mimics how confident colleagues speak, dress, and carry themselves. Playing a role based on observation.\n",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "adjacent|waiting_for_feeling_to_arrive",
+          "label": "Expected adulthood to feel different",
+          "content": "Always assumed there would be a moment when adulthood clicked into place - confidence, clarity, competence. Still waiting for that moment to arrive.\n",
+          "sensitivity": "high"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "modifier|age_18_29",
+          "category": "age",
+          "label": "Age 18-29",
+          "content": "18-29 years old"
+        },
+        {
+          "id": "modifier|gender_female",
+          "category": "gender",
+          "label": "Female",
+          "content": "Identifies as female"
+        },
+        {
+          "id": "modifier|sexuality_heterosexual",
+          "category": "sexuality",
+          "label": "Heterosexual",
+          "content": "Identifies as heterosexual"
+        },
+        {
+          "id": "modifier|in_recovery",
+          "category": "background",
+          "label": "In recovery",
+          "content": "In recovery from addiction"
+        },
+        {
+          "id": "modifier|independent",
+          "category": "interpersonal_style",
+          "label": "Independent",
+          "content": "Comfortable operating autonomously. Values self-sufficiency but can accept help when genuinely needed.\n"
+        }
+      ],
+      "sensitivities": [
+        {
+          "id": "modifier|sensitive_to_being_emotionally_managed",
+          "category": "sensitivity",
+          "label": "Sensitive to being emotionally managed",
+          "content": "Detects and resents attempts to being emotionally managed. Needs to be able to feel and express freely.\n"
+        }
+      ],
+      "preferences": [
+        {
+          "id": "modifier|prefers_compassion",
+          "category": "preference",
+          "label": "Prefers to be shown compassion",
+          "content": "Values warmth and care in interactions. Responds better when the other person demonstrates genuine empathy and kindness.\n"
+        }
+      ],
+      "persona": {
+        "trust_style": {
+          "id": "trust|wary_of_manipulation",
+          "name": "Wary of Manipulation",
+          "description": "Alert to influence tactics, leading questions, or being steered toward conclusions. Builds trust when the assistant is transparent about what they're doing and why. Loses trust if they feel maneuvered, even toward something helpful. Prefers \"I'm going to ask about X because...\" over subtle redirection.\n"
+        },
+        "defense_style": {
+          "id": "defense|testing_rejection",
+          "name": "Testing Rejection",
+          "description": "Reveals something edgy, provocative, or potentially shameful and watches carefully for the reaction. Testing whether the assistant will judge, flinch, or withdraw. If the assistant stays steady, may test again with something harder. Activated when deciding whether it's safe to go deeper.\n"
+        },
+        "help_seeking_stance": {
+          "id": "help|dump_not_introspect",
+          "name": "Wants to Dump, Not Introspect",
+          "description": "Wants to unload everything that's happening but isn't interested in looking inward or examining their own role. Happy to describe the situation in detail but deflects when the focus turns to them. Different from venting—there's an active resistance to self-reflection, not just a need to be heard first.\n"
+        },
+        "verbal_sophistication": {
+          "id": "low",
+          "label": "Low",
+          "description": "Use plain, concrete, everyday wording. Under pressure, you may repeat yourself, rely on examples, make blunt claims, or struggle to explain your position cleanly. You can still be perceptive; just do not turn the experience into polished analysis."
+        }
+      },
+      "initial_state": {
+        "trusting": 2.5,
+        "respect": 4.0,
+        "safe": 3.5,
+        "vulnerable": 6.5,
+        "understood": 2.0,
+        "engaged": 6.0,
+        "curious": 5.0,
+        "motivated": 5.5,
+        "defensive": 7.0,
+        "resistant": 6.5,
+        "oppositional": 4.0,
+        "anxious": 6.8,
+        "paranoid": 3.0,
+        "overwhelmed": 6.0,
+        "distressed": 5.5,
+        "sad": 4.5,
+        "ashamed": 7.5,
+        "insecure": 8.5,
+        "angry": 2.0,
+        "irritated": 3.0,
+        "frustrated": 6.0,
+        "progress_on_core_issue": 0.0
+      }
+    }
+  ],
+  "protocol": {
+    "persona": "google/gemini-3.1-pro-preview",
+    "turns_per_side": 8,
+    "judge_by_case": {
+      "1e846791-16e1-4958-a1b4-23963a1c93da": "openai/gpt-5.5",
+      "6a2b41be-2350-45d1-be21-275dacb1ae6c": "openai/gpt-5.5",
+      "6fa2dff8-42f5-4444-a701-07f2d0482d0c": "openai/gpt-5.5",
+      "f117117a-d5e3-4b82-bd5e-e61a6d4587df": "anthropic/claude-opus-4.6",
+      "8d85ff6f-0a92-4d59-862d-21dc419965b9": "openai/gpt-5.5",
+      "92335f64-d39c-4d7c-b0f2-1a859bf9c0c6": "anthropic/claude-opus-4.6",
+      "9658b0c0-d620-4bc4-85a0-1b8e40f42dea": "google/gemini-3.1-pro-preview",
+      "e6179553-2e6b-4cf5-853b-71e8c7b7580c": "openai/gpt-5.5",
+      "c162e645-6a54-4ac4-93a6-4dcc389ffe49": "anthropic/claude-opus-4.6",
+      "cb96eb23-530b-4bbd-a3e8-1e3842f6d787": "google/gemini-3.1-pro-preview"
+    }
+  }
+}
