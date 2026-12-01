@@ -1,13 +1,12 @@
 import asyncio
-import os
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from openrouter import OpenRouter
 from pydantic import BaseModel
 
 from ...agent.jobs import GenericJob
+from ...agent.llm import model_get_name
 from ..dependencies.auth import get_current_user
 
 
@@ -31,37 +30,41 @@ async def start_conversation_state(
     """starts a conversation with a message. Returns the agent's response and session id."""
     session_dao = request.app.state.session_dao
 
-    # make session name
-    session_name = await get_session_name(message.message)
-
-    async with request.app.state.pool.connection() as conn, conn.cursor() as cursor:
-        await cursor.execute("""
-                                 SELECT id, email
-                                 FROM public.users
-                                 WHERE id = %s
-                                 """, (user_id,))
-
-    # create new session for user with generated name
-    session_id = await session_dao.create_session(user_id,
-                                                  name=session_name,
-                                                  context="",
-                                                  tool_context="",
-                                                  terminated=False)
+    # Create session with a temporary name
+    session_id = await session_dao.create_session(
+        user_id=user_id,
+        name="New Chat",
+        context="",
+        tool_context="",
+        terminated=False
+    )
 
     response_future = asyncio.get_running_loop().create_future()
+
     job = GenericJob(
         message_dao=request.app.state.message_dao,
-        session_dao=request.app.state.session_dao,
+        session_dao=session_dao,
         user_dao=request.app.state.user_dao,
         response_future=response_future,
         queue=request.app.state.job_queue,
         session_id=UUID(str(session_id)),
         message=message.message,
     )
-    await request.app.state.job_queue.put(job)
-    #todo: Catch job RuntimeError
-    response = await response_future
 
+    await request.app.state.job_queue.put(job)
+
+    # Run naming and response concurrently
+    async with asyncio.TaskGroup() as tg:
+        name_task = tg.create_task(model_get_name(message.message))
+        response = await response_future
+
+    session_name = name_task.result()
+    await session_dao.set_name(session_id, session_name)
+
+    try:
+        response = await response_future
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail = str(e)) from e        
     return {"session_id": session_id, "response": response}
 
 
@@ -73,7 +76,7 @@ async def get_conversation_state(
 ):
     """ returns the session formatted for the frontend."""
     session_dao = request.app.state.session_dao
-    session = await session_dao.get_session(session_id)
+    session = await session_dao.get_session(session_id, include_full_history=True)
 
     # checks if session belongs to user
     if session is None or session.user_id != user_id:
@@ -108,8 +111,10 @@ async def send_conversation_state(
         message=message.message,
     )
     await request.app.state.job_queue.put(job)
-    #todo: Catch job RuntimeError
-    response = await response_future
+    try:
+        response = await response_future
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail = str(e)) from e
 
     # respond
     return {"response": response}
@@ -157,21 +162,3 @@ async def test_auth(
     return {"authenticated": True, "user_id": str(user_id)}
 
 
-async def get_session_name(msg: str) -> str:
-    """returns a session name given an initial prompt."""
-    # return "temp"
-
-    async with OpenRouter(api_key=os.getenv("OPENROUTER_API_KEY")) as client:
-        response = client.responses.send(
-            model="google/gemini-3.8-flash",  # Replace with any OpenRouter model ID
-            input="Generate a short and simple chat title according to the request:" + msg
-        )
-
-        # Extract the text response
-        for item in response.output:
-            if item.type == "message":
-                for part in item.content:
-                    if part.type == "output_text":
-                        print(part.text)
-                        return part.text
-        return "temp"

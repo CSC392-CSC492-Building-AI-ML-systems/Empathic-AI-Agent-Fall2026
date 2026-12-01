@@ -4,6 +4,7 @@ import bcrypt
 from psycopg.errors import Error
 from psycopg_pool import AsyncConnectionPool
 
+from ..model.options import Options
 from ..model.user import User
 
 
@@ -26,7 +27,7 @@ class UserDao:
         """
         try:
             async with self.pool.connection() as connection, connection.cursor() as cursor:
-                await cursor.execute(sql,(user_id, name, email, password,))
+                await cursor.execute(sql,(user_id, name, email, password))
         except Error:
             return None
 
@@ -102,7 +103,7 @@ class UserDao:
         """
         try:
             async with self.pool.connection() as connection, connection.cursor() as cursor:
-                await cursor.execute(sql,(name, email, password, user_id,))
+                await cursor.execute(sql,(name, email, password, user_id))
                 row = await cursor.fetchone()
 
         except Error:
@@ -121,10 +122,10 @@ class UserDao:
             await cursor.execute(sql, (user_id,))
 
 
-    async def get_memories(self, user_id: UUID) -> dict[str, str]:
+    async def get_memories(self, user_id: UUID) -> dict[str, tuple[str, UUID]] | dict[str, str]:
         """Get a user's stored memories"""
         sql = """
-            SELECT memory_key, content
+            SELECT memory_key, content, session_id
             FROM user_memories
             WHERE user_id = %s
             ORDER BY memory_key ASC
@@ -135,7 +136,7 @@ class UserDao:
 
         memories = {}
         for row in rows:
-            memories[row[0]] = row[1]
+            memories[row[0]] = (row[1], row[2])
         return memories
 
     async def remove_memory(self, user_id: UUID, memory_key: str) -> None:
@@ -148,19 +149,57 @@ class UserDao:
             WHERE user_id = %s AND memory_key = %s
         """
         async with self.pool.connection() as connection, connection.cursor() as cursor:
-            await cursor.execute(sql, (user_id, memory_key,))
+            await cursor.execute(sql, (user_id, memory_key))
 
 
-    async def upsert_memory(self, user_id: UUID, memory_key: str, content: str) -> None:
+    async def upsert_memory(self, user_id: UUID, memory_key: str, content: str, session_id: UUID) -> None:
         """Save a memory, replacing the content if the user's key already exists"""
         if not memory_key.strip():
             raise ValueError("memory_key must not be empty")
 
         sql = """
-            INSERT INTO user_memories (user_id, memory_key, content)
-            VALUES (%s, %s, %s)
+            INSERT INTO user_memories (user_id, memory_key, content, session_id)
+            VALUES (%s, %s, %s, %s)
             ON CONFLICT (user_id, memory_key) DO UPDATE
             SET content = EXCLUDED.content
         """
         async with self.pool.connection() as connection, connection.cursor() as cursor:
-            await cursor.execute(sql, (user_id, memory_key, content,))
+            await cursor.execute(sql, (user_id, memory_key, content, session_id))
+
+    # too lazy to make getters and setters for each customization option
+    async def get_settings(self, user_id: UUID) -> Options:
+        """Get a user's saved options"""
+        sql = """
+            SELECT sam_name, dark_mode, sam_profile_picture, profile_picture, name
+            FROM users
+            WHERE id = %s
+        """
+        async with self.pool.connection() as connection, connection.cursor() as cursor:
+            await cursor.execute(sql, (user_id,))
+            row = await cursor.fetchone()
+
+        if not row:
+            raise ValueError("user does not exist")
+
+        return Options(sam_name=row[0] or "Sam",
+                       dark_mode=row[1] or False,
+                       sam_profile_picture=row[2] or "default",
+                       profile_picture=row[3] or "default",
+                       user_name=row[4])
+
+
+    async def set_settings(self, user_id: UUID, options: Options) -> None:
+        """Save a user's options"""
+        sql = """
+            UPDATE users
+            SET sam_name = %s, dark_mode = %s, sam_profile_picture = %s, profile_picture = %s, name = %s
+            WHERE id = %s
+        """
+        async with self.pool.connection() as connection, connection.cursor() as cursor:
+            await cursor.execute(sql, (options.sam_name,
+                                       options.dark_mode,
+                                       options.sam_profile_picture,
+                                       options.profile_picture,
+                                       options.user_name,
+                                       user_id))
+
