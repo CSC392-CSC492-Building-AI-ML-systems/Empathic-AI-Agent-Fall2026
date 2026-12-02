@@ -33,19 +33,16 @@ async def lifespan(app: FastAPI):
         app.state.message_dao = MessageDao(pool)
         app.state.session_dao = SessionDao(pool, app.state.message_dao)
         app.state.settings = Settings()
-        # app.state.session_hash = {}
         app.state.job_queue = queue
 
         for _ in range(4):
             workers.append(asyncio.create_task(Worker(app.state.job_queue).run()))
         yield
     finally:
-        # Stop all workers
         for worker in workers:
             worker.cancel()
         await asyncio.gather(*workers)
 
-        # Clear all jobs from queue
         while not app.state.job_queue.empty():
             job = await app.state.job_queue.get()
             job.response_future.cancel()
@@ -62,6 +59,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Chat-Closed"],
 )
 
 app.include_router(health.router)

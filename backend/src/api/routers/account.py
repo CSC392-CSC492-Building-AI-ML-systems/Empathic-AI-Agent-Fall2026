@@ -1,12 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from ..dependencies.auth import get_current_user
-from ...database.model.options import Options
-
 
 
 class change(BaseModel):

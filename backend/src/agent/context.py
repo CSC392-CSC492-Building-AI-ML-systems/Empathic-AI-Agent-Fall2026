@@ -5,7 +5,6 @@ from ..database.dao.message_dao import MessageDao
 from ..database.dao.session_dao import SessionDao
 from ..database.dao.user_dao import UserDao
 from ..database.model.session import Session
-from .worker import logger  # REMOVE LATER
 
 SYSTEM_PROMPT = """
 You are a helpful, emotionally perceptive conversational assistant.
@@ -113,6 +112,5 @@ class ContextBuilder:
             *self.get_messages()
         ]
 
-        logger.warn(str(payload)) # REMOVE LATER
         return payload
 
