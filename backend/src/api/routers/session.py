@@ -61,6 +61,10 @@ async def start_conversation_state(
     session_name = name_task.result()
     await session_dao.set_name(session_id, session_name)
 
+    try:
+        response = await response_future
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail = str(e)) from e        
     return {"session_id": session_id, "response": response}
 
 
@@ -107,8 +111,10 @@ async def send_conversation_state(
         message=message.message,
     )
     await request.app.state.job_queue.put(job)
-    #todo: Catch job RuntimeError
-    response = await response_future
+    try:
+        response = await response_future
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail = str(e)) from e
 
     # respond
     return {"response": response}

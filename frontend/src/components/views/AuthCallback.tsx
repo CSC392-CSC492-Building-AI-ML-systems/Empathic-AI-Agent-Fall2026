@@ -2,14 +2,30 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import type { ChatSession } from '../../types/chat';
 
+const BASE = 'http://localhost:8000';
+
+export interface AccountSettingsPayload {
+    sam_name?: string | null;
+    profile_picture?: string | null;
+    sam_profile_picture?: string | null;
+    dark_mode?: boolean | null;
+}
+
 interface AuthCallbackProps {
-    onLoginSuccess: (userId: string, sessions: ChatSession[]) => void;
+    onLoginSuccess: (
+        userId: string,
+        sessions: ChatSession[],
+        username?: string,
+        accountSettings?: AccountSettingsPayload
+    ) => void;
 }
 
 export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
     const [message, setMessage] = useState('Verifying your email...');
 
     useEffect(() => {
+        let isMounted = true;
+
         const completeAuthentication = async () => {
             try {
                 const { data, error } = await supabase.auth.getSession();
@@ -19,18 +35,46 @@ export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
                 const session = data.session;
 
                 if (!session) {
-                    setMessage('Verification failed. Please try again.');
+                    if (isMounted) setMessage('Verification failed. Please try again.');
                     return;
                 }
 
-                onLoginSuccess(session.user.id, []);
-            } catch (error) {
+                const metaName =
+                    session.user.user_metadata?.username ||
+                    session.user.user_metadata?.full_name;
+
+                let accountSettings: AccountSettingsPayload | undefined;
+                try {
+                    const settingsRes = await fetch(`${BASE}/account/get_settings`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${session.access_token}`,
+                        },
+                    });
+                    if (settingsRes.ok) {
+                        accountSettings = await settingsRes.json();
+                    }
+                } 
+                catch (settingsErr) {
+                    console.error('Failed to fetch account settings on callback:', settingsErr);
+                }
+
+                if (isMounted) {
+                    onLoginSuccess(session.user.id, [], metaName, accountSettings);
+                }
+            } 
+            catch (error) {
                 console.error('Authentication callback error:', error);
-                setMessage('Something went wrong verifying your email.');
+                if (isMounted) setMessage('Something went wrong verifying your email.');
             }
         };
 
         completeAuthentication();
+
+        return () => {
+            isMounted = false;
+        };
     }, [onLoginSuccess]);
 
     return (

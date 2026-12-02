@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agent.worker import Worker
 from .api.config import Settings
-from .api.routers import health, login, session
+from .api.routers import account, health, session
 from .database.connection import create_pool
 from .database.dao.message_dao import MessageDao
 from .database.dao.session_dao import SessionDao
@@ -66,7 +66,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(session.router)
-app.include_router(login.router)
+app.include_router(account.router)
 
 
 @app.get("/")

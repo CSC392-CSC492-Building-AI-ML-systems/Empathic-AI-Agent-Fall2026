@@ -10,3 +10,77 @@ body {
   	margin: 0;
 }
 @layer base { *, *::before, *::after { border-width: 0; } }
+
+
+/* new messages fade and rise slightly */
+@keyframes message-in {
+	from { opacity: 0; transform: translateY(8px); }
+	to   { opacity: 1; transform: translateY(0); }
+}
+
+/* right-click / "..." menu pops in */
+@keyframes menu-in {
+	from { opacity: 0; transform: scale(0.96); }
+	to   { opacity: 1; transform: scale(1); }
+}
+
+/* "Copied to clipboard" message */
+@keyframes toast-in {
+	from { opacity: 0; transform: translate(-50%, 8px); }
+	to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.animate-message-in { animation: message-in 0.25s ease-out both; }
+.animate-menu-in    { animation: menu-in 0.12s ease-out both; transform-origin: top right; }
+.animate-toast-in   { animation: toast-in 0.2s ease-out both; }
+
+/* people who prefer less motion get no animation */
+@media (prefers-reduced-motion: reduce) {
+	.animate-message-in,
+	.animate-menu-in,
+	.animate-toast-in { animation: none; }
+}
+
+/* no gray flash when tapping buttons on phones */
+html { -webkit-tap-highlight-color: transparent; }
+
+/* slim, quiet scrollbars instead of the chunky default */
+html { scrollbar-width: thin; scrollbar-color: rgb(156 163 175 / 0.5) transparent; }
+.dark, .dark * { scrollbar-color: rgb(71 85 105 / 0.7) transparent; }
+
+@theme {
+	--font-handwriting: 'Homemade Apple', cursive;
+	/* light mode colours */
+	--color-desk-bg: #f3ebd8;
+	--color-paper-bg: #fffdf9;
+	--color-paper-alt: #efe5d0;
+	--color-ink-primary: #231a12;
+	--color-ink-secondary: #6e5f50;
+	--color-paper-border: #d6c8b0;
+	--color-rule-line: rgba(168, 148, 122, 0.28);
+	--color-margin-line: rgba(196, 122, 112, 0.32);
+	--color-accent-walnut: #664126;
+	--color-accent-walnut-dark: #3c2414;
+	--color-accent-brass: #b88e46;
+	--color-accent-terracotta: #6e4430;
+	--color-accent-sage: #495c47;
+	--color-icon-primary: #7c3528;
+}
+
+.dark {
+	/* dark mode colours */
+	--color-desk-bg: #0f172a;
+	--color-paper-bg: #1e293b;
+	--color-paper-alt: #162032;
+	--color-ink-primary: #f1f5f9;
+	--color-ink-secondary: #94a3b8;
+	--color-paper-border: #334155;
+	--color-rule-line: rgba(148, 163, 184, 0.16);
+	--color-margin-line: rgba(248, 113, 113, 0.22);
+	--color-accent-walnut: #172033;
+	--color-accent-walnut-dark: #0b1120;
+	--color-accent-brass: #94a3b8;
+	--color-accent-terracotta: #8a4b38;
+	--color-accent-sage: #4d6b53;
+	--color-icon-primary: #94a3b8;
+}
