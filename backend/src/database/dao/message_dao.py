@@ -4,6 +4,7 @@ from uuid import UUID
 from psycopg_pool import AsyncConnectionPool
 
 from ..model.message import Message
+from ..model.session import SessionNotFoundError
 
 
 class MessageDao:
@@ -13,17 +14,23 @@ class MessageDao:
         self.pool = pool
 
     async def add_message(self, role: str, content: str, session_id: UUID) -> datetime:
-        """Add a message to a session and return its stored creation timestamp."""
-        sql = """
+        """Save a message, advance the session timestamp, and return the message time."""
+        insert_sql = """
             INSERT INTO messages (role, content, session_id)
             VALUES (%s, %s, %s)
             RETURNING created_at
         """
+        update_sql = """
+            UPDATE sessions
+            SET last_message_at = now()
+            WHERE id = %s
+        """
         async with self.pool.connection() as connection, connection.cursor() as cursor:
-            await cursor.execute(sql, (role, content, session_id))
+            await cursor.execute(insert_sql, (role, content, session_id))
             row = await cursor.fetchone()
             if row is None:
-                raise RuntimeError("Message insert did not return a timestamp")
+                raise SessionNotFoundError
+            await cursor.execute(update_sql, (session_id,))
             return row[0]
 
     async def get_messages(self, session_id: UUID, created_after: datetime | None = None) -> list[Message]:
