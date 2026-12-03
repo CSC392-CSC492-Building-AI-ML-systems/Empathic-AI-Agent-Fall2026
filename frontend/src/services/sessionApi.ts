@@ -3,7 +3,7 @@ import type { AccountSettingsPayload } from '../components/views/AuthCallback';
 import type { BackendHistoryItem, ChatSession } from '../types/chat';
 
 // backend base url for session and account endpoints
-export const API_BASE_URL = 'https://api.empathic-sam.ca/';
+export const API_BASE_URL = 'https://api.empathic-sam.ca';
 
 export type AuthHeaders = Record<string, string>;
 
