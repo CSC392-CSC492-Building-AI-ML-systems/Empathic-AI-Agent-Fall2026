@@ -6,16 +6,15 @@ from typing import Any, get_args
 import pytest
 from pydantic import ValidationError
 
-from backend.src.eval.dataset import (
+from evaluation.dataset_loader import (
     CATEGORY_RULES,
+    DATASET_DIR,
     Category,
     DatasetError,
     EvalCase,
     load_cases,
     main,
 )
-
-DATASET_DIR = Path(__file__).parents[2] / "dataset"
 
 ONE_USER_MESSAGE = [{"role": "user", "content": "I want to get better at running."}]
 USER_REPLIED = [

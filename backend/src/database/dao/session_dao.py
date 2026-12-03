@@ -76,7 +76,7 @@ class SessionDao:
             row = await cursor.fetchone()
         return row[0] if row is not None else ""
 
-    async def upsert_message_context(self, session_id: UUID, context: str) -> None:
+    async def update_message_context(self, session_id: UUID, context: str) -> None:
         """Store or replace the session's message context."""
         sql = """
             INSERT INTO message_context (session_id, context) VALUES (%s, %s)
@@ -97,7 +97,7 @@ class SessionDao:
         async with self.pool.connection() as connection, connection.cursor() as cursor:
             await cursor.execute(sql, (cutoff, session_id))
 
-    async def get_session(self, session_id: UUID, include_full_history: bool = False) -> Session:
+    async def get_session(self, session_id: UUID, include_full_history: bool = False) -> Session | None:
         """Form and return a Session object given session id"""
 
         sql = """
@@ -110,7 +110,7 @@ class SessionDao:
             await cursor.execute(sql, (session_id,))
             row = await cursor.fetchone()
         if row is None:
-            raise KeyError(f"Session {session_id} does not exist")
+            return None
 
         created_after = row[5]
         if include_full_history:
@@ -126,10 +126,10 @@ class SessionDao:
             messages=await self.message_dao.get_messages(session_id, created_after=created_after),
         )
 
-    async def get_session_ids(self, user_id: UUID) -> list[tuple[UUID, str]]:
-        """Return a user's session IDs in creation order."""
+    async def get_session_ids(self, user_id: UUID) -> list[tuple[UUID, str | None, datetime | None]]:
+        """Return a user's session IDs, names, and last message times in creation order."""
         sql = """
-            SELECT id, name FROM sessions
+            SELECT id, name, last_message_at FROM sessions
             WHERE user_id = %s
             ORDER BY created_at ASC, id ASC
         """
@@ -139,7 +139,7 @@ class SessionDao:
 
         sessions = []
         for row in rows:
-            sessions.append((row[0], row[1]))
+            sessions.append((row[0], row[1], row[2]))
         return sessions
 
     async def del_session(self, session_id: UUID) -> None:

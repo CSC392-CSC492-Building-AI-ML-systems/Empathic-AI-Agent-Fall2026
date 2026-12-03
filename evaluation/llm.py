@@ -6,7 +6,7 @@ self-hosted fine-tuned one is a config change, not a code change. Anything
 that speaks the OpenAI-style `/chat/completions` API works.
 
 Manual smoke test (uses your real .env, never run in CI):
-    uv run python -m backend.src.eval.llm "hello"
+    uv run python -m evaluation.llm "hello"
 """
 
 import asyncio

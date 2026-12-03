@@ -138,7 +138,7 @@ become training data later on.
 ## Checking a file
 
 ```bash
-uv run python -m backend.src.eval.dataset dataset/examples.jsonl
+uv run python -m evaluation.dataset_loader evaluation/dataset/examples.jsonl
 ```
 
 This lists every problem in the file with its line number and case id:

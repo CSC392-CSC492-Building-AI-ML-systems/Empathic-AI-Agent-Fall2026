@@ -32,3 +32,8 @@ eval = []
 
 [tool.fastapi]
 entrypoint = "backend.src.main:app"
+
+[tool.ruff]
+extend-exclude = [
+    "backend/src/agent/training_notebook.ipynb"
+]

@@ -1,13 +1,12 @@
 """Generate and score replies on the shared 12-case MentalHealthBench pilot."""
 
 import argparse
-from hashlib import sha256
 import json
 import os
+import sys
+from hashlib import sha256
 from pathlib import Path
 from statistics import fmean
-import sys
-
 
 CASE_FILE = Path(__file__).resolve().parent / "cases/mentalhealthbench12.json"
 GENERATION = {"temperature": 0, "max_tokens": 768, "stream": False}

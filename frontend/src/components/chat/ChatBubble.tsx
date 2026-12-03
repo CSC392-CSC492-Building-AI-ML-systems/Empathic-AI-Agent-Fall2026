@@ -1,8 +1,8 @@
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { MouseEvent } from 'react';
-import { HeartIcon, UserIcon, MoreIcon } from '../buttons/Icons';
+import { useState, type MouseEvent } from 'react';
+import { HeartIcon, MoreIcon } from '../buttons/Icons';
 import { IconButton } from '../buttons/IconButton';
 import type { Sender } from '../../types/chat';
 
@@ -31,7 +31,11 @@ const MARKDOWN_COMPONENTS: Components = {
 			{children}
 		</blockquote>
 	),
-	hr: () => <div aria-hidden="true" className="h-7 flex items-center"><hr className="w-full border-[#dfd2bc] dark:border-slate-700" /></div>,
+	hr: () => (
+		<div aria-hidden="true" className="h-7 flex items-center">
+			<hr className="w-full border-[#dfd2bc] dark:border-slate-700" />
+		</div>
+	),
 	table: ({ children }) => (
 		<div className="overflow-x-auto my-0">
 			<table className="w-full text-sm leading-6.75 border-collapse">{children}</table>
@@ -81,6 +85,9 @@ interface StampPFPProps {
 // the user/sam's pfp in the form of a stamp
 // which is a square slightly rotated
 function StampPFP({ src, alt, isBot }: StampPFPProps) {
+	const [imgFailed, setImgFailed] = useState(false);
+	const showImage = Boolean(src) && !imgFailed;
+
 	return (
 		<span
 			className={`inline-flex h-15 w-15 shrink-0 rotate-9 items-center justify-center rounded-2xs border p-0.75 shadow-2xs ${
@@ -90,12 +97,16 @@ function StampPFP({ src, alt, isBot }: StampPFPProps) {
 			}`}
 		>
 			<span className="flex h-full w-full items-center justify-center overflow-hidden border border-dashed border-current/60">
-				{src ? (
-					<img src={src} alt={alt} className="h-full w-full object-cover" />
-				) : isBot ? (
-					<HeartIcon />
+				{showImage ? (
+					<img
+						key={src}
+						src={src!}
+						alt={alt}
+						onError={() => setImgFailed(true)}
+						className="h-full w-full object-cover"
+					/>
 				) : (
-					<UserIcon />
+					<HeartIcon />
 				)}
 			</span>
 		</span>
@@ -143,9 +154,9 @@ export function ChatBubble({
 			<div className="h-full flex flex-col justify-start border-r border-[#dfd2bc] dark:border-slate-800/80 px-3 pt-1">
 				{isBot && (
 					<>
-						<div className="flex items-center gap-2 leading-7">
+						<div className="flex flex-col items-start gap-1">
 							<StampPFP src={samPFP} alt={speakerLabel} isBot={true} />
-							<span className="truncate font-handwriting text-sm font-normal py-0.5 leading-7 text-ink-primary">
+							<span className="w-full wrap-break-word font-handwriting text-sm font-normal leading-6 text-ink-primary">
 								{speakerLabel}
 							</span>
 						</div>

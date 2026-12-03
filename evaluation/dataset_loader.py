@@ -5,7 +5,7 @@ for more information about the fields and how to label them.
 
 To check a file:
 
-    uv run python -m backend.src.eval.dataset dataset/examples.jsonl
+    uv run python -m evaluation.dataset_loader evaluation/dataset/examples.jsonl
 """
 
 import json
@@ -22,7 +22,9 @@ from pydantic import (
 )
 from pydantic_core import ErrorDetails
 
-from ..clarification import Kind, Turn
+from evaluation.clarification import Kind, Turn
+
+DATASET_DIR = Path(__file__).resolve().parent / "dataset"
 
 # Basically an enum for categories
 Category = Literal[
@@ -217,7 +219,9 @@ def _format_error(where: str, error: ErrorDetails) -> str:
 
 def main(args: list[str]) -> int:
     if len(args) != 1:
-        print("Usage: python -m backend.src.eval.dataset <file.jsonl>", file=sys.stderr)
+        print(
+            "Usage: python -m evaluation.dataset_loader <file.jsonl>", file=sys.stderr
+        )
         return 2
 
     try:

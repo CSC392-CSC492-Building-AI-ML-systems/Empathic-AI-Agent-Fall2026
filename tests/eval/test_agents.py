@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from backend.src.clarification import Agent, AgentReply, Kind, Turn
-from backend.src.eval.agents import (
+from evaluation.agents import (
     AlwaysAnswerAgent,
     AlwaysAskAgent,
     Prompt,
     PromptedAgent,
     load_prompt,
 )
-from backend.src.eval.llm import LLMError, LLMResponse, Messages
-from backend.src.eval.mock import MockLLMClient
+from evaluation.clarification import Agent, AgentReply, Kind, Turn
+from evaluation.llm import LLMError, LLMResponse, Messages
+from evaluation.mock import MockLLMClient
 
 PROMPT = Prompt(version="v123", text="Ask when you need to, answer when you can.")
 
