@@ -1,12 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from ..dependencies.auth import get_current_user
-from ...database.model.options import Options
-
 
 
 class change(BaseModel):
@@ -26,7 +24,8 @@ async def check_email(
     request: Request,
     user_email: email_prompt
 ): 
-    """ verifies the user's email exists in the database. Returns bool of the user's email existing in the database"""
+    """ Verifies the user's email exists in the database,
+        returns bool of the user's email existing in the database. """
     user_dao = request.app.state.user_dao
     # strip whitespace
     email = user_email.email.strip()
@@ -38,6 +37,7 @@ async def get_settings(
     request: Request,
     user_id: Annotated[UUID, Depends(get_current_user)]
 ):
+    """ Returns the personalization settings of the user. """
     user_dao = request.app.state.user_dao
     return await user_dao.get_settings(user_id)
 
@@ -47,6 +47,8 @@ async def change_user_pfp(
     input:change,
     user_id: Annotated[UUID, Depends(get_current_user)]
 ):
+    """ Changes the user's saved profile picture in the database,
+        returns the new url for the profile picture. """
     user_dao = request.app.state.user_dao
 
     settings = await user_dao.get_settings(user_id)
@@ -61,6 +63,8 @@ async def change_sam_pfp(
     input:change,
     user_id: Annotated[UUID, Depends(get_current_user)]
 ):
+    """ Changes Sam's saved profile picture in the database.
+        returns the new url for the profile picture. """
     user_dao = request.app.state.user_dao
 
     settings = await user_dao.get_settings(user_id)
@@ -75,6 +79,8 @@ async def dark_mode(
     request: Request,
     user_id: Annotated[UUID, Depends(get_current_user)]
 ):
+    """ Changes the user's dark mode configuration in the database.
+        returns the new setting. """
     user_dao = request.app.state.user_dao
 
     settings = await user_dao.get_settings(user_id)
@@ -89,6 +95,8 @@ async def change_sam_name(
     input:change,
     user_id: Annotated[UUID, Depends(get_current_user)]
 ):
+    """ Changes Sam's saved name in the database.
+        returns the new name for Sam. """
     user_dao = request.app.state.user_dao
 
     settings = await user_dao.get_settings(user_id)

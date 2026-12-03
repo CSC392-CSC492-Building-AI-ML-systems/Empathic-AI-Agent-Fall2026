@@ -1,21 +1,24 @@
 import asyncio
 import json
+import logging
 from dataclasses import dataclass, field
 from uuid import UUID
+
+from openai import OpenAIError
+from psycopg import Error as PsycopgError
 
 from ..database.dao.message_dao import MessageDao
 from ..database.dao.session_dao import SessionDao
 from ..database.dao.user_dao import UserDao
-from ..database.model.message import Message
-from ..database.model.session import Session
+from ..database.model.session import Session, SessionNotFoundError
 from .context import ContextBuilder
 from .fine_tune import send_model
 from .llm import model_compact, model_decide, model_web_search
-from .worker import logger  # REMOVE LATER
 
 TURN_LIMIT = 15
-HISTORY_MESSAGE_LIMIT = 5
-SESSION_CLOSED_REPLY = "This session has been terminated."
+HISTORY_MESSAGE_LIMIT = 50
+SESSION_CLOSED_REPLY = "This chat is closed. You can start a new chat."
+logger = logging.getLogger(__name__)
 
 @dataclass
 class Decision:
@@ -57,12 +60,15 @@ def parse(raw: str) -> Decision:
 
     return Decision(raw, call != "RESPOND", call, content, memory_key)
 
+"""
+Class representing the first job created when a message arrives from the frontend.
+"""
 @dataclass(kw_only=True)
 class GenericJob:
     message_dao: MessageDao
     session_dao: SessionDao
     user_dao: UserDao
-    response_future: asyncio.Future[str]
+    response_future: asyncio.Future
     queue: asyncio.Queue
     session_id: UUID
     message: str
@@ -71,17 +77,18 @@ class GenericJob:
     decision: Decision | None = None
     updated_memory_keys: set[str] = field(default_factory=set)
 
-    def _finish(self, response: str) -> None:
+    def _finish(self, response: str, terminated: bool = False) -> None:
+        """Marks the future as complete returning a response to the frontend"""
         if not self.response_future.done():
-            self.response_future.set_result(response)
+            result = {"response": response}
+            if terminated:
+                result = {"response": response, "terminated": True}
+            self.response_future.set_result(result)
 
     async def _decide(self, session: Session) -> None:
         """Queue the next job or resolve the request's response future."""
-        if not session:
-            raise RuntimeError("Cannot choose an agent action without a session")
-
         if session.terminated:
-            self._finish(SESSION_CLOSED_REPLY)
+            self._finish(SESSION_CLOSED_REPLY, terminated=True)
             return
 
         job = None
@@ -133,8 +140,11 @@ class GenericJob:
         await self.queue.put(job)
 
     async def run(self):
+        """Runs this job"""
         await self.message_dao.add_message("user", self.message, self.session_id)
         session = await self.session_dao.get_session(self.session_id)
+        if session is None:
+            raise SessionNotFoundError
         await self._decide(session)
 
 """
@@ -157,20 +167,22 @@ class ResponseJob(GenericJob):
 
         response = await send_model(context_builder)
         response_timestamp = await self.message_dao.add_message("assistant", response, self.session_id)
-        self.session.add_message(Message(role="assistant",
-                                         content=response,
-                                         message_id=0,
-                                         created_at=response_timestamp)) #adding dummy message
-        history = self.session.get_conversation_for_model()
-        if len(history) + 1 > HISTORY_MESSAGE_LIMIT:
-
-            logger.warn("===> COMPACTING HISTORY")
-
-            compacted = await model_compact(history=history, curr_context=self.session.message_context) # Should asyncio.gather?
-            logger.warn("=================>" + compacted)
-            await self.session_dao.upsert_message_context(self.session.session_id, compacted)
-            await self.session_dao.update_compaction_timestamp(self.session_id, response_timestamp)
         self._finish(response)
+
+        if len(self.session.messages) + 1 >= HISTORY_MESSAGE_LIMIT:
+            try:
+                history = [
+                    *self.session.get_conversation_for_model(),
+                    {"role": "assistant", "content": response}]
+
+                compacted = await model_compact(
+                    history=history,
+                    curr_context=self.session.message_context)
+
+                await self.session_dao.update_message_context(self.session_id, compacted)
+                await self.session_dao.update_compaction_timestamp(self.session_id, response_timestamp)
+            except (OpenAIError, PsycopgError, RuntimeError):
+                logger.warning("Could not summarize chat %s", self.session_id)
 
 """
 NON TERMINAL STATE
@@ -183,7 +195,6 @@ class RemoveMemoryJob(GenericJob):
 
         if not self.session or not self.decision or not self.decision.memory_key:
             raise RuntimeError("Removing a memory requires a session and a decision with a memory key")
-        logger.warn("===> REMOVING MEMORY") # REMOVE LATER
         await self.user_dao.remove_memory(self.session.user_id,
                                           self.decision.memory_key)
         await self._decide(self.session)
@@ -199,7 +210,6 @@ class UpdateMemoryJob(GenericJob):
 
         if not self.session or not self.decision or not self.decision.memory_key:
             raise RuntimeError("Updating a memory requires a session and a decision with a memory key")
-        logger.warn("===> UPDATING MEMORY: " + self.decision.memory_key + " "+ self.decision.content) # REMOVE LATER
         await self.user_dao.upsert_memory(self.session.user_id,
                                           self.decision.memory_key,
                                           self.decision.content,
@@ -217,7 +227,6 @@ class WebSearchJob(GenericJob):
     async def run(self):
         if not self.session or not self.decision:
             raise RuntimeError("Web search requires a session and a decision")
-        logger.warn("===> SEARCHING WEB") # REMOVE LATER
         result = await model_web_search(self.decision.content)
         await self.session_dao.add_tool_context(self.session_id, result)
         await self._decide(self.session)
@@ -228,10 +237,10 @@ TERMINAL STATE
 Terminates the current session and returns a response to the saved future.
 """
 class TerminateSessionJob(GenericJob):
-    logger.warn("===> TERMINATING SESSION") # REMOVE LATER
     async def run(self):
+        await self.message_dao.add_message("assistant", "This chat has been terminated", self.session_id)
         await self.session_dao.terminate_session(self.session_id)
-        self._finish("SESSION-TERMINATED")
+        self._finish(SESSION_CLOSED_REPLY, terminated=True)
 
 
 JOB_TYPES: dict[str, type[GenericJob]] = {

@@ -1,6 +1,6 @@
 import pytest
 
-from backend.src.eval.mock import MockLLMClient
+from evaluation.mock import MockLLMClient
 
 LLM_ENV_VARS = ["PROVIDER", "MODEL", "LLM_API_KEY", "LLM_BASE_URL"]
 

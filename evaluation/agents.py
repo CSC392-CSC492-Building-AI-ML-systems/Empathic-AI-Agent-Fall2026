@@ -17,10 +17,11 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
-from ..clarification import AgentReply, Kind, Turn
+from evaluation.clarification import AgentReply, Kind, Turn
+
 from .llm import LLMClient, Messages
 
-PROMPTS_DIR = Path(__file__).resolve().parents[3] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 PROMPT_VERSION = re.compile(r"v\d{3}")
 
 

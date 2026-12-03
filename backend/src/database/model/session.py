@@ -4,6 +4,15 @@ from uuid import UUID
 
 from .message import Message
 
+
+class SessionNotFoundError(LookupError):
+    """The requested session no longer exists."""
+
+
+class SessionClosedError(RuntimeError):
+    """The session no longer accepts user messages."""
+
+
 """Class representing a stored session"""
 @dataclass
 class Session:

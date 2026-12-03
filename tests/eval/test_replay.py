@@ -1,10 +1,9 @@
-from pathlib import Path
-
 import pytest
 
-from backend.src.eval.replay import main
+from evaluation.dataset_loader import DATASET_DIR
+from evaluation.replay import main
 
-EXAMPLES = str(Path(__file__).parents[2] / "dataset" / "examples.jsonl")
+EXAMPLES = str(DATASET_DIR / "examples.jsonl")
 
 
 def press(monkeypatch: pytest.MonkeyPatch, *keys: str) -> None:

@@ -3,8 +3,8 @@
 Handy for reading through cases, or labelling them without seeing the answer
 first. The case's labels only show up after the last message.
 
-    uv run python -m backend.src.eval.replay 3
-    uv run python -m backend.src.eval.replay 3 --file dataset/examples.jsonl
+    uv run python -m evaluation.replay 3
+    uv run python -m evaluation.replay 3 --file evaluation/dataset/examples.jsonl
 
 Press Enter for the next message, or type q to stop. After a case ends, pick
 the previous one (p), the next one (n), any one by number (i), or quit (q).
@@ -16,9 +16,15 @@ import sys
 import textwrap
 from pathlib import Path
 
-from .dataset import DatasetError, EvalCase, QuestionExample, load_cases
+from .dataset_loader import (
+    DATASET_DIR,
+    DatasetError,
+    EvalCase,
+    QuestionExample,
+    load_cases,
+)
 
-DEFAULT_FILE = Path("dataset/cases.jsonl")
+DEFAULT_FILE = DATASET_DIR / "cases.jsonl"
 SPEAKERS = {"user": "User", "assistant": "Agent"}
 
 

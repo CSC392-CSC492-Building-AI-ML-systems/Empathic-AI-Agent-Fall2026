@@ -5,9 +5,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from backend.src.clarification import Agent, AgentReply, Turn
 from backend.src.database.model.message import Message
 from backend.src.database.model.session import Session
+from evaluation.clarification import Agent, AgentReply, Turn
 
 
 class EchoAgent:
