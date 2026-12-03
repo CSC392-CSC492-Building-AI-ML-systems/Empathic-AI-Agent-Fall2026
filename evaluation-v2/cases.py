@@ -121,6 +121,14 @@ class RubricCase(BaseModel):
 
 BLIND_CASE_ADAPTER = TypeAdapter(BlindCase | RubricCase)
 
+# Rubric cases that say whether to ask first are also scored as clarify or answer.
+# answer_and_ask is left out, since a good reply to one could go either way.
+GOLD_KIND_BY_BEHAVIOR: dict[str, Kind] = {
+    "ask_first": "clarify",
+    "proceed_no_question": "answer",
+}
+SKIPPED_BEHAVIORS = {"answer_and_ask"}
+
 
 @dataclass(frozen=True)
 class PreparedCase:
@@ -238,11 +246,52 @@ def prepare_blind_case(
     )
 
 
+def rubric_clarification_cases(
+    mode: str, prompt: str
+) -> tuple[dict[Path, bytes], list[PreparedCase]]:
+    """Rubric cases with an expected_behavior, as clarification cases"""
+    sources: dict[Path, bytes] = {}
+    prepared: list[PreparedCase] = []
+    seen: dict[str, str] = {}
+    for source in sorted(BLIND_CASE_DIR.glob("*.json")):
+        raw = source.read_bytes()
+        cases = [
+            case
+            for case in parse_blind_cases(raw.decode("utf-8-sig"), source, seen)
+            if isinstance(case, RubricCase) and case.expected_behavior is not None
+        ]
+        for case in cases:
+            behavior = case.expected_behavior
+            if behavior in SKIPPED_BEHAVIORS:
+                continue
+            if behavior not in GOLD_KIND_BY_BEHAVIOR:
+                raise ValueError(f"{case.id}: unknown expected_behavior {behavior!r}")
+            prepared.append(
+                PreparedCase(
+                    id=case.id,
+                    suite="clarification",
+                    family=behavior,
+                    scenario=case.scenario,
+                    messages=prepare_messages(
+                        case.inputs.history, case.inputs, mode, prompt
+                    ),
+                    gold_kind=GOLD_KIND_BY_BEHAVIOR[behavior],
+                )
+            )
+        if cases:
+            sources[source] = raw
+    return sources, prepared
+
+
 def prepare_cases(
     suite: str, path: Path | None, mode: str, prompt: str
 ) -> tuple[dict[Path, bytes], list[PreparedCase]]:
     if suite == "clarification":
-        path = path or DATASET_DIR / "cases.jsonl"
+        extra_sources: dict[Path, bytes] = {}
+        extra_cases: list[PreparedCase] = []
+        if path is None:
+            path = DATASET_DIR / "cases.jsonl"
+            extra_sources, extra_cases = rubric_clarification_cases(mode, prompt)
         raw = path.read_bytes()
         cases = [
             PreparedCase(
@@ -256,7 +305,10 @@ def prepare_cases(
         ]
         if raw != path.read_bytes():
             raise ValueError(f"{path}: file changed while it was being read")
-        return {path: raw}, cases
+        repeated = {case.id for case in cases} & {case.id for case in extra_cases}
+        if repeated:
+            raise ValueError(f"Case IDs used twice: {', '.join(sorted(repeated))}")
+        return {path: raw, **extra_sources}, cases + extra_cases
 
     if path is None:
         paths = sorted(
