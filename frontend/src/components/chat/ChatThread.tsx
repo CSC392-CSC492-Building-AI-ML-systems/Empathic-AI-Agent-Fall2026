@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ChatBubble } from './ChatBubble';
 import { AgentThinking } from './AgentThinking';
 import { MessageMenu } from './MessageMenu';
@@ -103,12 +103,11 @@ export function ChatThread({
 	const [toast, setToast] = useState<string | null>(null);
 	const toastTimer = useRef<number | undefined>(undefined);
 
-	// memoized callback so event menu builders never pass a ref-touching helper during render
-	const showToast = useCallback((text: string) => {
+	const showToast = (text: string) => {
 		setToast(text);
 		window.clearTimeout(toastTimer.current);
 		toastTimer.current = window.setTimeout(() => setToast(null), 1800);
-	}, []);
+	};
 
 	useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
@@ -125,7 +124,8 @@ export function ChatThread({
 		e.preventDefault();
 		if (e.type === 'contextmenu') {
 			setMenu({ x: e.clientX, y: e.clientY, index });
-		} else {
+		} 
+		else {
 			const rect = e.currentTarget.getBoundingClientRect();
 			setMenu({ x: rect.right - MENU_WIDTH, y: rect.bottom + 4, index });
 		}

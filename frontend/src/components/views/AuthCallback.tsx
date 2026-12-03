@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
+import { API_BASE_URL } from '../../services/sessionApi';
 import type { ChatSession } from '../../types/chat';
 
-const BASE = 'http://localhost:8000';
-
 export interface AccountSettingsPayload {
+    username?: string | null;
     sam_name?: string | null;
     profile_picture?: string | null;
     sam_profile_picture?: string | null;
@@ -39,13 +39,11 @@ export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
                     return;
                 }
 
-                const metaName =
-                    session.user.user_metadata?.username ||
-                    session.user.user_metadata?.full_name;
-
+                const baseUrl = API_BASE_URL.replace(/\/$/, '');
                 let accountSettings: AccountSettingsPayload | undefined;
+
                 try {
-                    const settingsRes = await fetch(`${BASE}/account/get_settings`, {
+                    const settingsRes = await fetch(`${baseUrl}/account/get_settings`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
@@ -55,16 +53,20 @@ export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
                     if (settingsRes.ok) {
                         accountSettings = await settingsRes.json();
                     }
-                } 
-                catch (settingsErr) {
+                } catch (settingsErr) {
                     console.error('Failed to fetch account settings on callback:', settingsErr);
                 }
 
+                const resolvedUsername =
+                    accountSettings?.username ||
+                    session.user.user_metadata?.username ||
+                    session.user.user_metadata?.full_name ||
+                    session.user.email?.split('@')[0];
+
                 if (isMounted) {
-                    onLoginSuccess(session.user.id, [], metaName, accountSettings);
+                    onLoginSuccess(session.user.id, [], resolvedUsername, accountSettings);
                 }
-            } 
-            catch (error) {
+            } catch (error) {
                 console.error('Authentication callback error:', error);
                 if (isMounted) setMessage('Something went wrong verifying your email.');
             }
