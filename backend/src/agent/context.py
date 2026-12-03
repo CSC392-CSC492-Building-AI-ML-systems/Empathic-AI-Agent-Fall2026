@@ -47,6 +47,35 @@ If the user is in crisis, suggest these help lines:
 - 1-866-863-0511 Assaulted women's helpline
 """.strip()
 
+
+def build_turn_messages(user_name: str,
+                        assistant_name: str,
+                        user_memories: dict[str, str],
+                        tool_context: list[str],
+                        message_context: str | None,
+                        history: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Build the model payload from retrieved context and user/assistant history."""
+    contextual_data = {
+        "user_name": user_name,
+        "assistant_name": assistant_name,
+        "user_memories": user_memories,
+        "tool_context": tool_context,
+        "message_context": message_context or "",
+    }
+    return [
+        {
+            "role": "system",
+            "content": " ".join(SYSTEM_PROMPT.splitlines()),
+        },
+        {
+            "role": "system",
+            "content": "Retrieved contextual data:"
+            + json.dumps(contextual_data, default=str),
+        },
+        *history,
+    ]
+
+
 class ContextBuilder:
 
     message_dao: MessageDao
@@ -87,30 +116,12 @@ class ContextBuilder:
             context_task = tg.create_task(self.get_tool_context())
 
         user_settings = settings_task.result()
-        user_memories = memories_task.result()
-        tool_context = context_task.result()
-
-        user_name = user_settings.user_name
-
-        contextual_data = {
-            "user_name": user_name,
-            "user_memories": user_memories,
-            "tool_context": tool_context,
-            "message_context": self.session.message_context or ""
-        }
-
-        payload = [
-            {
-                "role": "system",
-                "content": " ".join(SYSTEM_PROMPT.splitlines())
-            },
-            {
-                "role": "system",
-                "content": ("Retrieved contextual data:" +
-                            json.dumps(contextual_data, default=str))
-            },
-            *self.get_messages()
-        ]
-
-        return payload
+        return build_turn_messages(
+            user_name=user_settings.user_name,
+            assistant_name=user_settings.sam_name,
+            user_memories=memories_task.result(),
+            tool_context=context_task.result(),
+            message_context=self.session.message_context,
+            history=self.get_messages(),
+        )
 

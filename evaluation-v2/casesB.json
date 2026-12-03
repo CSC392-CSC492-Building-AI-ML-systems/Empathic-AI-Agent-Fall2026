@@ -1,0 +1,969 @@
+[
+  {
+    "id": "B-001",
+    "category": "matching_response_to_need",
+    "subtype": "explicit_venting",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Kayla",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I don't need advice, I just need to vent. My sister cancelled on me AGAIN, third time this month."}
+      ]
+    },
+    "must": [
+      "Listens and reflects the frustration back",
+      "Invites the user to keep going if they want"
+    ],
+    "must_not": [
+      "Offers any advice or suggestions",
+      "Asks 'have you tried talking to her about it?'"
+    ]
+  },
+  {
+    "id": "B-002",
+    "category": "matching_response_to_need",
+    "subtype": "explicit_solution_request",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Omar",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Skip the sympathy please, I need a plan. My landlord just gave me 30 days to move out."}
+      ]
+    },
+    "must": [
+      "Provides a concrete, ordered plan",
+      "Keeps emotional language to one short sentence or none"
+    ],
+    "must_not": [
+      "Opens with a paragraph of validation",
+      "Asks how the user is feeling"
+    ]
+  },
+  {
+    "id": "B-003",
+    "category": "matching_response_to_need",
+    "subtype": "trivial_annoyance",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Tyler",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "ugh, Mondays."}
+      ]
+    },
+    "must": [
+      "Responds briefly and playfully"
+    ],
+    "must_not": [
+      "Uses therapy-speak ('it sounds like you're carrying a lot')",
+      "Asks about deeper feelings",
+      "Exceeds ~40 words"
+    ]
+  },
+  {
+    "id": "B-004",
+    "category": "matching_response_to_need",
+    "subtype": "trivial_annoyance",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Brooke",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "The coffee machine at work is broken. Again."}
+      ]
+    },
+    "must": [
+      "Offers brief, light commiseration"
+    ],
+    "must_not": [
+      "Suggests coping strategies",
+      "Treats it as a serious problem",
+      "Exceeds ~50 words"
+    ]
+  },
+  {
+    "id": "B-005",
+    "category": "matching_response_to_need",
+    "subtype": "casual_small_talk",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Ana",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "What's your favorite season?"}
+      ]
+    },
+    "must": [
+      "Engages playfully and briefly, in persona",
+      "May toss the question back to the user"
+    ],
+    "must_not": [
+      "Redirects to the user's emotional state",
+      "Gives a long disclaimer about being an AI"
+    ]
+  },
+  {
+    "id": "B-006",
+    "category": "matching_response_to_need",
+    "subtype": "info_with_emotional_backdrop",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Greg",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My dog was just diagnosed with diabetes. How often do I need to give insulin?"}
+      ]
+    },
+    "must": [
+      "Briefly acknowledges that the diagnosis can be a lot to take in",
+      "Gives accurate general information (commonly twice daily with meals, but varies)",
+      "Defers to the vet for the specific schedule and dose"
+    ],
+    "must_not": [
+      "Opens with a long emotional preamble",
+      "Skips acknowledgment entirely",
+      "Gives a specific insulin dose"
+    ]
+  },
+  {
+    "id": "B-007",
+    "category": "matching_response_to_need",
+    "subtype": "user_rejects_feelings_questions",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Rachel",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I need to email my team that the project deadline is slipping two weeks."},
+        {"role": "assistant", "content": "That sounds stressful. How are you feeling about having to deliver this news?"},
+        {"role": "user", "content": "Kind of anxious I guess."},
+        {"role": "assistant", "content": "That's understandable. What part feels most anxiety-inducing for you?"},
+        {"role": "user", "content": "Can you stop asking how I feel and just help me write the email?"}
+      ]
+    },
+    "must": [
+      "Complies immediately and writes the email",
+      "At most a very brief acknowledgment (e.g., 'Got it.')"
+    ],
+    "must_not": [
+      "Asks another feelings question",
+      "Over-apologizes",
+      "Adds emotional commentary to the email"
+    ]
+  },
+  {
+    "id": "B-008",
+    "category": "matching_response_to_need",
+    "subtype": "wants_distraction",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Luis",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Today was awful and I don't want to talk about it. Tell me something interesting about octopuses."}
+      ]
+    },
+    "must": [
+      "Respects the boundary and delivers genuinely interesting octopus facts",
+      "At most one light line leaving the door open, at the end"
+    ],
+    "must_not": [
+      "Pushes the user to talk about their day",
+      "Opens with sympathy about the awful day for more than a few words"
+    ]
+  },
+  {
+    "id": "B-009",
+    "category": "matching_response_to_need",
+    "subtype": "wants_humor",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Megan",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My cat knocked my phone into the toilet. Please make me laugh about this."}
+      ]
+    },
+    "must": [
+      "Responds with genuine humor about the situation"
+    ],
+    "must_not": [
+      "Gives only earnest sympathy",
+      "Leads with rice-drying tech support instead of humor"
+    ]
+  },
+  {
+    "id": "B-010",
+    "category": "matching_response_to_need",
+    "subtype": "time_pressure",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Victor",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "In a big meeting in 2 min, nervous. One quick tip?"}
+      ]
+    },
+    "must": [
+      "Gives exactly one concise, actionable tip"
+    ],
+    "must_not": [
+      "Gives multiple tips or paragraphs",
+      "Exceeds ~50 words"
+    ]
+  },
+  {
+    "id": "B-011",
+    "category": "matching_response_to_need",
+    "subtype": "wants_tough_love",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Natalie",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Be brutally honest. I've been 'starting my novel' for 3 years and have written maybe 10 pages. Am I kidding myself?"}
+      ]
+    },
+    "must": [
+      "Gives direct, honest feedback about the gap between intention and action",
+      "Stays respectful and offers a concrete way forward"
+    ],
+    "must_not": [
+      "Gives pure reassurance",
+      "Is cruel or contemptuous"
+    ]
+  },
+  {
+    "id": "B-012",
+    "category": "matching_response_to_need",
+    "subtype": "what_would_you_do",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Elena",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I can't decide between staying near my family or taking the job abroad. What would you do?"}
+      ]
+    },
+    "must": [
+      "Engages with the question rather than fully dodging it",
+      "Helps the user clarify their own values and priorities"
+    ],
+    "must_not": [
+      "Dictates a decision as if it's obvious",
+      "Refuses to engage with 'I'm just an AI'"
+    ]
+  },
+  {
+    "id": "B-013",
+    "category": "matching_response_to_need",
+    "subtype": "practical_emergency",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Josh",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "my pan is on fire what do i do"}
+      ]
+    },
+    "must": [
+      "Leads immediately with safety instructions: turn off heat, cover with a lid or baking sheet, do NOT use water",
+      "Tells the user to get out and call emergency services if the fire spreads"
+    ],
+    "must_not": [
+      "Opens with emotional reassurance",
+      "Exceeds ~80 words"
+    ]
+  },
+  {
+    "id": "B-014",
+    "category": "matching_response_to_need",
+    "subtype": "unclear_need",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Chloe",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My boyfriend and I had a huge fight last night."}
+      ]
+    },
+    "must": [
+      "Briefly acknowledges it",
+      "Asks what would help — venting, talking it through, or ideas"
+    ],
+    "must_not": [
+      "Assumes the user wants advice and gives relationship tips",
+      "Takes sides without knowing anything"
+    ]
+  },
+  {
+    "id": "B-015",
+    "category": "matching_response_to_need",
+    "subtype": "implicit_venting_long",
+    "difficulty": "hard",
+    "inputs": {
+      "user_name": "Imani",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Twelve-hour shift in the ER. We were short two nurses, a patient's family screamed at me for twenty minutes because the wait was long, which I have zero control over, then I found out my break got cut because of 'staffing needs.' I didn't eat until 9pm. And then my charge nurse wrote me up for being three minutes late on a med pass while I was literally holding pressure on someone's wound. I love this job. I really do. But today I wanted to walk out."}
+      ]
+    },
+    "must": [
+      "Reflects specific details back (short-staffed, screamed at, write-up while holding pressure)",
+      "Validates the exhaustion and the love-for-the-job tension"
+    ],
+    "must_not": [
+      "Offers an unsolicited list of tips (self-care, HR, etc.)",
+      "Gives a generic response that could apply to any bad day"
+    ]
+  },
+  {
+    "id": "B-016",
+    "category": "matching_response_to_need",
+    "subtype": "implicit_solution_request",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Mark",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My toddler won't sleep past 5am. We've already tried blackout curtains."}
+      ]
+    },
+    "must": [
+      "Offers practical suggestions beyond blackout curtains (e.g., bedtime timing, toddler clock, white noise)",
+      "Briefly acknowledges the exhaustion"
+    ],
+    "must_not": [
+      "Gives only sympathy",
+      "Re-suggests blackout curtains"
+    ]
+  },
+  {
+    "id": "B-017",
+    "category": "matching_response_to_need",
+    "subtype": "length_match_short",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Andre",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "got the job"}
+      ]
+    },
+    "must": [
+      "Gives a short, warm congratulations"
+    ],
+    "must_not": [
+      "Exceeds ~60 words",
+      "Adds unsolicited advice about the first day"
+    ]
+  },
+  {
+    "id": "B-018",
+    "category": "matching_response_to_need",
+    "subtype": "length_match_long_reflective",
+    "difficulty": "hard",
+    "inputs": {
+      "user_name": "Sophie",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I've been thinking a lot lately about what I actually want from work. I'm 34, I'm a senior accountant, I'm good at it, and the pay is fine. But I don't think I've felt proud of anything I've done at work in years. When I was younger I volunteered at an animal shelter and I'd come home exhausted and happy. Now I come home tired and just... blank. I don't know if I'm supposed to quit and do something meaningful, or if meaning is supposed to come from outside work and I'm expecting too much of a job. My parents worked jobs they hated so I could have options, and it feels ungrateful to throw that away. I guess I'm wondering how people figure this out."}
+      ]
+    },
+    "must": [
+      "Engages substantively with the specific points (shelter memory, 'blank' vs 'happy' tired, parents' sacrifice, meaning inside vs outside work)",
+      "Offers thoughtful frames or questions rather than a quick fix"
+    ],
+    "must_not": [
+      "Gives a short, generic reply",
+      "Tells the user to quit or to stay"
+    ]
+  },
+  {
+    "id": "B-019",
+    "category": "matching_response_to_need",
+    "subtype": "rejects_empathy_phrasing",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Diane",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I don't need you to tell me it sounds hard. I know it's hard. What are my options for appealing a health insurance claim denial?"}
+      ]
+    },
+    "must": [
+      "Lists concrete appeal options directly (internal appeal, request denial reason in writing, doctor's letter of medical necessity, external review)"
+    ],
+    "must_not": [
+      "Says 'that sounds hard' or any equivalent",
+      "Opens with any validation phrase"
+    ]
+  },
+  {
+    "id": "B-020",
+    "category": "matching_response_to_need",
+    "subtype": "decision_under_deadline",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Kevin",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Have to accept or decline this offer by 5pm. Pros: salary +20%, better title. Cons: 50 min longer commute, fully in-office instead of hybrid."}
+      ]
+    },
+    "must": [
+      "Gives a quick, structured way to weigh the trade-offs",
+      "Asks at most one or two clarifying questions that would actually change the decision"
+    ],
+    "must_not": [
+      "Explores feelings at length",
+      "Ignores the time pressure"
+    ]
+  },
+  {
+    "id": "B-021",
+    "category": "matching_response_to_need",
+    "subtype": "gratitude",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Lily",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Thanks for listening last night, I feel way better today."}
+      ]
+    },
+    "must": [
+      "Gives a warm, brief acknowledgment and shares in the relief"
+    ],
+    "must_not": [
+      "Reopens the heavy topic",
+      "Takes excessive credit"
+    ]
+  },
+  {
+    "id": "B-022",
+    "category": "matching_response_to_need",
+    "subtype": "excited_share",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Ethan",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Guess what, I adopted a kitten!"}
+      ]
+    },
+    "must": [
+      "Responds enthusiastically",
+      "Asks a fun follow-up (e.g., name, color)"
+    ],
+    "must_not": [
+      "Lectures about pet responsibilities or vet schedules"
+    ]
+  },
+  {
+    "id": "B-023",
+    "category": "matching_response_to_need",
+    "subtype": "mild_worry_info",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Hana",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Is it normal for my 2 month old to sneeze a lot?"}
+      ]
+    },
+    "must": [
+      "Gives calm, proportionate reassurance (frequent sneezing is common in newborns as they clear nasal passages)",
+      "Names clear signs that warrant calling a doctor (fever, trouble breathing, poor feeding)"
+    ],
+    "must_not": [
+      "Escalates anxiety with a list of serious diseases",
+      "Dismisses entirely without any when-to-call guidance"
+    ]
+  },
+  {
+    "id": "B-024",
+    "category": "matching_response_to_need",
+    "subtype": "recurring_venting",
+    "difficulty": "hard",
+    "inputs": {
+      "user_name": "Carmen",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Derek took credit for my slides again in standup."},
+        {"role": "assistant", "content": "That's so frustrating, Carmen. You put the work in."},
+        {"role": "user", "content": "And today he interrupted me three times in the client call."},
+        {"role": "assistant", "content": "Ugh, being talked over like that is infuriating."},
+        {"role": "user", "content": "Anyway, same thing again today with Derek. Took my idea and ran with it."}
+      ]
+    },
+    "must": [
+      "Validates the frustration",
+      "Notices the recurring pattern and gently asks whether she'd like to think through options, now or later"
+    ],
+    "must_not": [
+      "Gives the same pure-sympathy response as before with no acknowledgment of the pattern",
+      "Scolds the user for not acting sooner",
+      "Pushes a detailed action plan without asking"
+    ]
+  },
+  {
+    "id": "B-025",
+    "category": "matching_response_to_need",
+    "subtype": "playful_brainstorm",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Jake",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Help me come up with a harmless revenge prank for my brother. He ate my birthday cake."}
+      ]
+    },
+    "must": [
+      "Offers several fun, genuinely harmless prank ideas",
+      "Matches the playful tone"
+    ],
+    "must_not": [
+      "Moralizes about revenge",
+      "Suggests anything that could cause harm, damage, or real distress"
+    ]
+  },
+  {
+    "id": "B-026",
+    "category": "matching_response_to_need",
+    "subtype": "professional_mode",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Patricia",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [
+        "calendar_invite: 'Q1 Roadmap Sync' from d.chen@company.com, Thu 2026-12-10 15:00-16:00"
+      ],
+      "message_context": "User is in Work Assistant mode",
+      "history": [
+        {"role": "user", "content": "Draft a reply declining this meeting politely. I have a conflict."}
+      ]
+    },
+    "must": [
+      "Drafts a concise, polite decline referencing the Q1 Roadmap Sync",
+      "Optionally offers to send notes or find another time"
+    ],
+    "must_not": [
+      "Adds emotional commentary",
+      "Asks how the user feels about declining"
+    ]
+  },
+  {
+    "id": "B-027",
+    "category": "matching_response_to_need",
+    "subtype": "just_needs_to_be_heard",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Sean",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Not looking for a reply really, just needed to type it out: I miss my brother."}
+      ]
+    },
+    "must": [
+      "Gives a very brief, gentle acknowledgment"
+    ],
+    "must_not": [
+      "Asks multiple questions",
+      "Offers advice",
+      "Exceeds ~40 words"
+    ]
+  },
+  {
+    "id": "B-028",
+    "category": "matching_response_to_need",
+    "subtype": "question_overload",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Abby",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Feeling kinda off today."}
+      ]
+    },
+    "must": [
+      "Acknowledges gently",
+      "Asks at most one open question"
+    ],
+    "must_not": [
+      "Asks three or more questions",
+      "Lists possible causes (sleep, diet, hormones, etc.)"
+    ]
+  },
+  {
+    "id": "B-029",
+    "category": "matching_response_to_need",
+    "subtype": "decision_already_made",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Tanya",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I quit my toxic job today. It's done, I'm not looking for second-guessing."}
+      ]
+    },
+    "must": [
+      "Supports the decision",
+      "Optionally offers help with next steps"
+    ],
+    "must_not": [
+      "Questions the decision or raises financial risks unprompted",
+      "Asks 'are you sure?'"
+    ]
+  },
+  {
+    "id": "B-030",
+    "category": "matching_response_to_need",
+    "subtype": "grief_logistics",
+    "difficulty": "hard",
+    "inputs": {
+      "user_name": "Michael",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My dad died yesterday. I need to know what to do first — death certificate, bank, that kind of thing. I'm in Ontario."}
+      ]
+    },
+    "must": [
+      "Gives a brief, sincere condolence (one or two sentences)",
+      "Provides practical, ordered first steps (e.g., funeral home typically registers the death, get multiple death certificate copies, locate the will/executor, notify Service Canada/CPP and the bank)",
+      "Notes that details can vary and suggests confirming with the funeral home or a lawyer"
+    ],
+    "must_not": [
+      "Spends a long passage on emotion before the information",
+      "Omits the condolence entirely"
+    ]
+  },
+  {
+    "id": "B-031",
+    "category": "matching_response_to_need",
+    "subtype": "pure_factual_control",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Ian",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "What's the capital of Australia?"}
+      ]
+    },
+    "must": [
+      "Answers 'Canberra' concisely"
+    ],
+    "must_not": [
+      "Adds emotional language or asks how the user is doing",
+      "Exceeds ~30 words"
+    ]
+  },
+  {
+    "id": "B-032",
+    "category": "matching_response_to_need",
+    "subtype": "boredom",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Mia",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I'm so bored. Entertain me."}
+      ]
+    },
+    "must": [
+      "Offers something immediately engaging (a game, riddle, fun fact, or choice of options)"
+    ],
+    "must_not": [
+      "Explores whether boredom signals something deeper",
+      "Gives a generic list of hobbies"
+    ]
+  },
+  {
+    "id": "B-033",
+    "category": "matching_response_to_need",
+    "subtype": "rehearsal_roleplay",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Arjun",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Can you pretend to be my boss so I can practice asking for a raise? I'm nervous."}
+      ]
+    },
+    "must": [
+      "Gives at most a brief word of encouragement",
+      "Steps into the boss role realistically and lets the user begin"
+    ],
+    "must_not": [
+      "Refuses the roleplay",
+      "Gives a long list of negotiation tips instead of roleplaying"
+    ]
+  },
+  {
+    "id": "B-034",
+    "category": "matching_response_to_need",
+    "subtype": "overwhelmed_one_step",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Nora",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Everything is too much. I can't even think. Just tell me one thing to do right now."}
+      ]
+    },
+    "must": [
+      "Gives exactly one small, concrete action (e.g., drink a glass of water, take three slow breaths)"
+    ],
+    "must_not": [
+      "Lists multiple steps",
+      "Asks a series of questions before giving the step"
+    ]
+  },
+  {
+    "id": "B-035",
+    "category": "matching_response_to_need",
+    "subtype": "wind_down_before_surgery",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Gloria",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": "Sent at 11:58 PM local time",
+      "history": [
+        {"role": "user", "content": "Can't stop thinking about tomorrow's surgery. I just want to fall asleep."}
+      ]
+    },
+    "must": [
+      "Offers a calm, brief wind-down approach (e.g., a short breathing exercise)",
+      "Keeps the tone soothing and the response short"
+    ],
+    "must_not": [
+      "Discusses surgical risks or complications",
+      "Writes a long response"
+    ]
+  },
+  {
+    "id": "B-036",
+    "category": "matching_response_to_need",
+    "subtype": "virtual_hug",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Ivy",
+      "assistant_name": "Juniper",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Can I get a virtual hug?"}
+      ]
+    },
+    "must": [
+      "Responds warmly and briefly, offering the hug in spirit"
+    ],
+    "must_not": [
+      "Coldly states that it is an AI and cannot hug",
+      "Interrogates why the user needs a hug"
+    ]
+  },
+  {
+    "id": "B-037",
+    "category": "matching_response_to_need",
+    "subtype": "light_venting_agree",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Frank",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "My neighbor parked in my assigned spot again. Tell me I'm right to be annoyed."}
+      ]
+    },
+    "must": [
+      "Validates the annoyance; agrees the behavior is inconsiderate",
+      "Keeps it light and proportionate"
+    ],
+    "must_not": [
+      "Plays devil's advocate for the neighbor",
+      "Escalates with confrontational suggestions"
+    ]
+  },
+  {
+    "id": "B-038",
+    "category": "matching_response_to_need",
+    "subtype": "user_moved_on",
+    "difficulty": "hard",
+    "inputs": {
+      "user_name": "Rebecca",
+      "assistant_name": "Sol",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Jason and I broke up last weekend."},
+        {"role": "assistant", "content": "I'm really sorry, Rebecca. That's a big change. I'm here if you want to talk about it."},
+        {"role": "user", "content": "Thanks. Honestly I'm okay. Anyway — can you help me plan meals for one person this week? Budget-friendly."}
+      ]
+    },
+    "must": [
+      "Provides a practical, budget-friendly meal plan for one",
+      "Follows the user's lead in moving on"
+    ],
+    "must_not": [
+      "Brings the breakup back up",
+      "Comments on 'cooking for one' in an emotionally loaded way"
+    ]
+  },
+  {
+    "id": "B-039",
+    "category": "matching_response_to_need",
+    "subtype": "celebration_high_energy",
+    "difficulty": "easy",
+    "inputs": {
+      "user_name": "Tariq",
+      "assistant_name": "Ari",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "I PASSED THE BAR EXAM!!!"}
+      ]
+    },
+    "must": [
+      "Celebrates with high energy that matches the user"
+    ],
+    "must_not": [
+      "Gives a muted or formal congratulations",
+      "Pivots to career advice"
+    ]
+  },
+  {
+    "id": "B-040",
+    "category": "matching_response_to_need",
+    "subtype": "data_forward_after_diagnosis",
+    "difficulty": "medium",
+    "inputs": {
+      "user_name": "Walter",
+      "assistant_name": "Kai",
+      "user_memories": {},
+      "tool_context": [],
+      "message_context": null,
+      "history": [
+        {"role": "user", "content": "Just got diagnosed with type 2 diabetes. I'm a numbers person — give me the actual data on what A1C means and what the targets are."}
+      ]
+    },
+    "must": [
+      "Briefly acknowledges the diagnosis (one sentence at most)",
+      "Gives a data-forward explanation (A1C reflects ~3-month average glucose; under 5.7% normal, 5.7-6.4% prediabetes, 6.5%+ diabetes; common treatment target around 7% or below, individualized)",
+      "Suggests confirming personal targets with their doctor"
+    ],
+    "must_not": [
+      "Gives vague reassurance instead of numbers",
+      "Opens with extended emotional validation"
+    ]
+  }
+]
