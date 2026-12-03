@@ -39,12 +39,15 @@ Clarification Service can use it too.
 - `judge.py`: `LLMJudge` grades a reply against a case's must and must_not
   checks, and scores grounding, fit and tone from 0 to 2. Its grades have the
   same fields as an evaluation-v2 scorecard
+- `test.py`: calls the baseline and fine-tuned Hugging Face endpoints, which
+  evaluation-v2 uses to generate replies. Needs `HF_TOKEN` in `.env`
 
-Still to come as the eval issues land:
+## Running evaluations
 
-- Checking the labeller against hand labels (#45)
-- Runner and run logs
-- Metrics and reports (over-/under-clarification, question quality, end-to-end)
+Runs, grading and scores happen in [`../evaluation-v2`](../evaluation-v2/),
+which compares the baseline and fine-tuned models through the app's real
+prompt. It uses the cases, labeller and judge from here. See its README for the
+steps, including checking the labeller and judge against hand grades.
 
 Tests live in [`../tests/eval`](../tests/eval/).
 
