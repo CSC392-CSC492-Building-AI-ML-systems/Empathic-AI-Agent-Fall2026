@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ChatBubble } from './ChatBubble';
 import { AgentThinking } from './AgentThinking';
 import { MessageMenu } from './MessageMenu';
@@ -27,6 +27,8 @@ const SINGLE_SPACER_STYLE = {
 		'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, var(--color-rule-line) 27px, var(--color-rule-line) 28px)',
 	backgroundPosition: '0 0',
 };
+
+let activeToastTimer: number | undefined;
 
 function parseMessageDate(timestamp?: string): Date | null {
 	if (!timestamp) return null;
@@ -99,33 +101,36 @@ export function ChatThread({
 }: ChatThreadProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [menu, setMenu] = useState<MenuState | null>(null);
-
 	const [toast, setToast] = useState<string | null>(null);
-	const toastTimer = useRef<number | undefined>(undefined);
 
-	const showToast = (text: string) => {
+	const showToast = useCallback((text: string) => {
 		setToast(text);
-		window.clearTimeout(toastTimer.current);
-		toastTimer.current = window.setTimeout(() => setToast(null), 1800);
-	};
+		window.clearTimeout(activeToastTimer);
+		activeToastTimer = window.setTimeout(() => setToast(null), 1800);
+	}, []);
 
-	useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+	useEffect(() => {
+		return () => {
+			window.clearTimeout(activeToastTimer);
+		};
+	}, []);
 
-	const scrollToBottom = () => {
+	const scrollToBottom = useCallback(() => {
 		const el = containerRef.current;
-		if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-	};
+		if (el && typeof el.scrollTo === 'function') {
+			el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+		}
+	}, []);
 
 	useEffect(() => {
 		scrollToBottom();
-	}, [messages, isTyping]);
+	}, [messages, isTyping, scrollToBottom]);
 
 	const openMenu = (e: MouseEvent<HTMLElement>, index: number) => {
 		e.preventDefault();
 		if (e.type === 'contextmenu') {
 			setMenu({ x: e.clientX, y: e.clientY, index });
-		} 
-		else {
+		} else {
 			const rect = e.currentTarget.getBoundingClientRect();
 			setMenu({ x: rect.right - MENU_WIDTH, y: rect.bottom + 4, index });
 		}
