@@ -41,7 +41,7 @@ export function parseSessionDate(session: ChatSession): Date | null {
 // compact date label for rows inside the cabinet
 export function formatShortDate(date: Date | null, index: number): string {
 	if (!date) {
-		const fallback = ['Nov 26', 'Nov 23', 'Nov 22', 'Nov 17', 'Nov 12'];
+		const fallback = ['Nov 1', 'Nov 1', 'Nov 1', 'Nov 1', 'Nov 1'];
 		return fallback[index % fallback.length];
 	}
 	return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -51,10 +51,10 @@ export function formatShortDate(date: Date | null, index: number): string {
 export function formatFullDate(date: Date | null, index: number): string {
 	if (!date) {
 		const fallback = [
-			'November 26, 2026',
-			'November 23, 2026',
-			'November 22, 2026',
-			'November 17, 2026',
+			'November 1, 2026',
+			'November 1, 2026',
+			'November 1, 2026',
+			'November 1, 2026',
 		];
 		return fallback[index % fallback.length];
 	}

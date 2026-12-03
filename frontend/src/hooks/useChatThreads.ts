@@ -200,6 +200,21 @@ export function useChatThreads({
 		const createdId = startedSession.session_id;
 		if (!createdId) return { response: startedSession.response ?? null, createdSessionId: null };
 
+		const nowIso = new Date().toISOString();
+
+		// add the newly created session immediately with a valid timestamp so PastChatsView displays today's date
+		setSessions((prev) => {
+			if (prev.some((s) => s.session_id === createdId)) return prev;
+			return [
+				{
+					session_id: createdId,
+					session_name: payload.text.slice(0, 60) || 'New conversation',
+					last_message_at: nowIso,
+				},
+				...prev,
+			];
+		});
+
 		// carry messages over from the temporary draft key to the real session id
 		setThreadsByKey((prev) => {
 			const draftThread = prev[originDraftKey] ?? { messages: [], isTyping: false };
@@ -378,13 +393,13 @@ export function useChatThreads({
 		}
 	};
 
-	const resetChatState = () => {
+	const resetChatState = useCallback(() => {
 		setThreadsByKey({});
 		setDraftKey(createDraftKey());
 		setSessions([]);
 		inflightSessionsRef.current = null;
 		lastSessionsFetchAtRef.current = null;
-	};
+	}, []);
 
 	return {
 		messages,

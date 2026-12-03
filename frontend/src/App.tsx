@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { IconButton } from './components/buttons/IconButton';
 import { HeartIcon, MenuIcon } from './components/buttons/Icons';
@@ -31,8 +31,19 @@ function App() {
 	const [userId, setUserId] = useState<string | null>(null);
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 
+	const userIdRef = useRef<string | null>(null);
+	useEffect(() => {
+		userIdRef.current = userId;
+	}, [userId]);
+
 	const voice = useVoiceInput();
 	const prefs = useAccountPreferences(activeTab, isAuthCallback);
+	const {
+		applyUsername,
+		applyAccountSettings,
+		syncSettingsFromBackend,
+		resetPreferencesOnLogout,
+	} = prefs;
 
 	const navigateTo = useCallback((tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
 		setActiveTab(tab);
@@ -43,19 +54,28 @@ function App() {
 		}
 	}, []);
 
+	const resetChatStateRef = useRef<() => void>(() => {});
+
+	const handleUnverifiedSession = useCallback(() => {
+		setUserId(null);
+		resetChatStateRef.current();
+		setSessionId(null);
+		navigateTo('login', null, true);
+	}, [navigateTo]);
+
 	const threads = useChatThreads({
 		sessionId,
 		inputVal: voice.inputVal,
 		setInputVal: voice.setInputVal,
 		stopVoiceInput: voice.stopVoiceInput,
 		navigateTo,
-		onUnverifiedSession: () => {
-			setUserId(null);
-			threads.resetChatState();
-			setSessionId(null);
-			navigateTo('login', null, true);
-		},
+		onUnverifiedSession: handleUnverifiedSession,
 	});
+	const { setSessions, setThreadsByKey, getAllSessions, resetChatState } = threads;
+
+	useEffect(() => {
+		resetChatStateRef.current = resetChatState;
+	}, [resetChatState]);
 
 	const handleLoginSuccess = useCallback(
 		(
@@ -66,14 +86,14 @@ function App() {
 		) => {
 			setUserId(loginId);
 			if (loginSessions.length > 0) {
-				threads.setSessions(loginSessions);
+				setSessions(loginSessions);
 			}
 			const cleanedName = loginUsername?.trim();
-			if (cleanedName) prefs.applyUsername(cleanedName);
-			prefs.applyAccountSettings(accountSettings);
-			void threads.getAllSessions({ showLoading: false });
+			if (cleanedName) applyUsername(cleanedName);
+			applyAccountSettings(accountSettings);
+			void getAllSessions({ showLoading: false });
 		},
-		[prefs, threads]
+		[applyAccountSettings, applyUsername, getAllSessions, setSessions]
 	);
 
 	useEffect(() => {
@@ -95,7 +115,7 @@ function App() {
 			const currentUserId = data.session.user.id;
 			setUserId(currentUserId);
 			const resolvedName = resolveUserName(data.session.user);
-			if (resolvedName) prefs.applyUsername(resolvedName);
+			if (resolvedName) applyUsername(resolvedName);
 
 			const route = parseRoute(window.location.pathname);
 			setActiveTab(route.tab);
@@ -108,8 +128,8 @@ function App() {
 			};
 
 			await Promise.all([
-				prefs.syncSettingsFromBackend(headers),
-				threads.getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
+				syncSettingsFromBackend(headers),
+				getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
 			]);
 
 			if (route.tab === 'chat' && route.sessionId) {
@@ -118,7 +138,7 @@ function App() {
 					if (!isMounted) return;
 
 					if (pastChats) {
-						threads.setThreadsByKey((prev) => ({
+						setThreadsByKey((prev) => ({
 							...prev,
 							[route.sessionId!]: {
 								messages: mapHistoryToMessages(pastChats),
@@ -148,10 +168,10 @@ function App() {
 			if (event === 'SIGNED_OUT' || !session) {
 				setUserId(null);
 				setActiveTab('login');
-			} else if (event === 'SIGNED_IN') {
+			} else if (event === 'SIGNED_IN' && userIdRef.current !== session.user.id) {
 				setUserId(session.user.id);
 				const resolvedName = resolveUserName(session.user);
-				if (resolvedName) prefs.applyUsername(resolvedName);
+				if (resolvedName) applyUsername(resolvedName);
 			}
 		});
 
@@ -160,7 +180,14 @@ function App() {
 			window.removeEventListener('popstate', onPopState);
 			authListener.subscription.unsubscribe();
 		};
-	}, [isAuthCallback, navigateTo, prefs, threads]);
+	}, [
+		isAuthCallback,
+		navigateTo,
+		applyUsername,
+		syncSettingsFromBackend,
+		getAllSessions,
+		setThreadsByKey,
+	]);
 
 	const handleLogout = async () => {
 		try {
@@ -170,8 +197,8 @@ function App() {
 				return;
 			}
 			setUserId(null);
-			prefs.resetPreferencesOnLogout();
-			threads.resetChatState();
+			resetPreferencesOnLogout();
+			resetChatState();
 			voice.setInputVal('');
 			navigateTo('login', null, true);
 		} catch (err) {
