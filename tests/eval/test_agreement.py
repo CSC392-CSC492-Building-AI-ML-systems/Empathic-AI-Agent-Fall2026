@@ -6,7 +6,7 @@ import pytest
 
 from evaluation.mock import MockLLMClient
 
-from .test_pregrade import _grader_reply, _make_run, _pregrade
+from .fake_run import grader_reply, make_run, run_pregrade
 
 agreement = importlib.import_module("evaluation-v2.agreement")
 
@@ -28,8 +28,8 @@ def _save(run: Path, rows: list[dict]) -> None:
 
 @pytest.fixture
 def run(tmp_path: Path) -> Path:
-    _make_run(tmp_path)
-    assert _pregrade(tmp_path, MockLLMClient(_grader_reply)) == 0
+    make_run(tmp_path)
+    assert run_pregrade(tmp_path, MockLLMClient(grader_reply)) == 0
     return tmp_path
 
 
