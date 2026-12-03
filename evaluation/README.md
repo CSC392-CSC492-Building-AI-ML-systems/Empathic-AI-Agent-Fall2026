@@ -33,10 +33,13 @@ Clarification Service can use it too.
   has to beat both. `PromptedAgent` sends the conversation to a model with a
   versioned prompt, and a labeller decides whether its plain text reply asks
   or answers. Each agent has an `info` with what a run should record about it
+- `labeller.py`: `LLMLabeller` asks a separate, fixed model whether a reply
+  asks or answers, following the mixed replies rule in the labelling guide. It
+  never uses the model being tested
 
 Still to come as the eval issues land:
 
-- The real labeller, a separate fixed model checked against hand labels (#45)
+- Checking the labeller against hand labels (#45)
 - Runner and run logs
 - Metrics and reports (over-/under-clarification, question quality, end-to-end)
 
@@ -49,6 +52,9 @@ System prompts live in [`prompts`](prompts/), one file per version
 file with the next number instead of editing an old one, so a run's prompt
 version always points to the exact text it used. `load_prompt("v001")` reads
 one.
+
+Other kinds of prompts follow the same rules, named `<name>_v001.md`, and are
+loaded with `load_prompt("v001", name="labeller")`.
 
 `clarifier_v001.md` is a copy of the system prompt the app uses today, so the
 first runs measure what the app ships.

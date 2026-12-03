@@ -23,39 +23,51 @@ from .llm import LLMClient, Messages
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 PROMPT_VERSION = re.compile(r"v\d{3}")
+PROMPT_NAME = re.compile(r"[a-z]+")
 
 
 class Prompt(BaseModel):
-    """A system prompt and the version it came from"""
+    """A system prompt, what it's for, and the version it came from"""
 
     version: str
     text: str
+    name: str = "clarifier"
 
 
-def load_prompt(version: str, prompts_dir: Path = PROMPTS_DIR) -> Prompt:
-    """Loads prompts/clarifier_<version>.md, like load_prompt("v001")
+def load_prompt(
+    version: str, prompts_dir: Path = PROMPTS_DIR, *, name: str = "clarifier"
+) -> Prompt:
+    """Loads prompts/<name>_<version>.md, like load_prompt("v001")
 
-    Each change to the prompt goes in a new file with the next version number,
+    Each change to a prompt goes in a new file with the next version number,
     and old files are never edited, so a run's prompt version always points to
     the exact text it used.
     """
+    if not PROMPT_NAME.fullmatch(name):
+        raise ValueError(f"Prompt name should look like clarifier, not {name!r}")
     if not PROMPT_VERSION.fullmatch(version):
         raise ValueError(f"Prompt version should look like v001, not {version!r}")
 
-    path = prompts_dir / f"clarifier_{version}.md"
+    path = prompts_dir / f"{name}_{version}.md"
     if not path.is_file():
         found = sorted(
-            p.stem.removeprefix("clarifier_")
-            for p in prompts_dir.glob("clarifier_v*.md")
+            p.stem.removeprefix(f"{name}_") for p in prompts_dir.glob(f"{name}_v*.md")
         )
         raise FileNotFoundError(
-            f"No prompt {version} at {path}. Found: {', '.join(found) or 'none'}"
+            f"No {name} prompt {version} at {path}. Found: {', '.join(found) or 'none'}"
         )
 
     text = path.read_text(encoding="utf-8").strip()
     if not text:
         raise ValueError(f"{path} is empty")
-    return Prompt(version=version, text=text)
+    return Prompt(version=version, text=text, name=name)
+
+
+class LabellerInfo(BaseModel):
+    """Which labeller made the labels"""
+
+    prompt_version: str
+    model: str
 
 
 class AgentInfo(BaseModel):
@@ -65,6 +77,7 @@ class AgentInfo(BaseModel):
     prompt_version: str | None = None
     model: str | None = None
     temperature: float | None = None
+    labeller: LabellerInfo | None = None
 
 
 def _check_history(history: list[Turn]) -> None:
@@ -106,7 +119,15 @@ class Labeller(Protocol):
     dataset/README.md, and should never be the model being tested.
     """
 
+    info: LabellerInfo
+
     async def label(self, history: list[Turn], reply: str) -> Kind: ...
+
+
+def _check_labeller_model(labeller: Labeller, model: str) -> None:
+    """Stops a model from labelling its own replies"""
+    if labeller.info.model.strip().lower() == model.strip().lower():
+        raise ValueError(f"The labeller can't use the model being tested ({model})")
 
 
 class PromptedAgent:
@@ -127,6 +148,9 @@ class PromptedAgent:
         temperature: float = 0.0,
         max_tokens: int = 1024,
     ) -> None:
+        if model is not None:
+            _check_labeller_model(labeller, model)
+
         self.llm = llm
         self.labeller = labeller
         self.prompt = prompt
@@ -138,6 +162,7 @@ class PromptedAgent:
             prompt_version=prompt.version,
             model=model,
             temperature=temperature,
+            labeller=labeller.info,
         )
 
     def build_messages(self, history: list[Turn]) -> Messages:
@@ -155,5 +180,7 @@ class PromptedAgent:
             temperature=self.temperature,
             max_tokens=self.max_tokens,
         )
+        # Without a model the client picks MODEL from .env, so check what replied
+        _check_labeller_model(self.labeller, response.model)
         kind = await self.labeller.label(history, response.text)
         return AgentReply(kind=kind, content=response.text)
