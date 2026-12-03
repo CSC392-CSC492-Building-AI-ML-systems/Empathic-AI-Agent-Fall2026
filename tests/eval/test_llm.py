@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.src.eval.llm import (
+from evaluation.llm import (
     PROVIDER_URLS,
     LLMClient,
     LLMError,
@@ -14,7 +14,7 @@ from backend.src.eval.llm import (
     LLMSettings,
     OpenAICompatibleClient,
 )
-from backend.src.eval.mock import MockLLMClient
+from evaluation.mock import MockLLMClient
 
 Handler = Callable[[httpx.Request], httpx.Response]
 HELLO = [{"role": "user", "content": "hello"}]
