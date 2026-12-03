@@ -10,6 +10,7 @@ from evaluation.dataset_loader import DatasetError
 from evaluation.llm import LLMError, OpenAICompatibleClient
 from evaluation.test import DEFAULT_MAX_TOKENS, EndpointError
 
+from .agreement import agree, sample
 from .cases import prepare_cases, read_prompt
 from .pregrade import pregrade
 from .runner import generate
@@ -94,6 +95,24 @@ def main() -> int:
         "--output", type=Path, help="Where to save grades, sam-graded.json by default"
     )
 
+    sampling = commands.add_parser(
+        "sample", help="Copy blank rows from a blind scorecard for hand grading"
+    )
+    sampling.add_argument("--run", type=Path, required=True)
+    sampling.add_argument("--size", type=int, default=15, help="Rows to copy")
+    sampling.add_argument("--seed", type=int, default=0)
+    sampling.add_argument(
+        "--output", type=Path, help="Where to save them, sam-human.json by default"
+    )
+
+    agreeing = commands.add_parser(
+        "agree", help="Compare hand grades with the pregrades"
+    )
+    agreeing.add_argument("--run", type=Path, required=True)
+    agreeing.add_argument(
+        "--human", type=Path, help="Hand grades, sam-human.json by default"
+    )
+
     scoring = commands.add_parser(
         "score", help="Validate grades and summarize decoded pairs"
     )
@@ -129,6 +148,12 @@ def main() -> int:
             if args.parallel < 1:
                 parser.error("parallel must be positive")
             return asyncio.run(run_pregrade(args))
+        if args.command == "sample":
+            if args.size < 1:
+                parser.error("size must be positive")
+            return sample(args.run, args.size, args.seed, args.output)
+        if args.command == "agree":
+            return agree(args.run, args.human)
         return score(args.run, args.graded)
     except (
         OSError,
