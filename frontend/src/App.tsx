@@ -16,6 +16,7 @@ import { supabase } from './lib/supabaseClient';
 import type { ActiveTab, ChatSession, SidebarTab } from './types/chat';
 import './App.css';
 
+// use stored display name first, then fall back to supabase metadata fields
 const resolveUserName = (user: { user_metadata?: Record<string, unknown> }): string | null =>
 	getStoredUsername() ||
 	(typeof user.user_metadata?.username === 'string' ? user.user_metadata.username : null) ||
@@ -31,6 +32,7 @@ function App() {
 	const [userId, setUserId] = useState<string | null>(null);
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 
+	// keep latest user id in a ref so auth listeners don't re-run or re-trigger on token refresh
 	const userIdRef = useRef<string | null>(null);
 	useEffect(() => {
 		userIdRef.current = userId;
@@ -45,6 +47,7 @@ function App() {
 		resetPreferencesOnLogout,
 	} = prefs;
 
+	// sync active tab/session state with browser history
 	const navigateTo = useCallback((tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
 		setActiveTab(tab);
 		setSessionId(nextSessionId);
@@ -54,6 +57,7 @@ function App() {
 		}
 	}, []);
 
+	// store resetChatState in a ref to break the circular init order between handleUnverifiedSession and useChatThreads
 	const resetChatStateRef = useRef<() => void>(() => {});
 
 	const handleUnverifiedSession = useCallback(() => {
@@ -77,6 +81,7 @@ function App() {
 		resetChatStateRef.current = resetChatState;
 	}, [resetChatState]);
 
+	// user identity, sessions, and preferences after login or oauth callback
 	const handleLoginSuccess = useCallback(
 		(
 			loginId: string,
@@ -96,6 +101,7 @@ function App() {
 		[applyAccountSettings, applyUsername, getAllSessions, setSessions]
 	);
 
+	// restore supabase session on mount, sync initial data, and listen for back/forward + auth changes
 	useEffect(() => {
 		if (isAuthCallback) return;
 
@@ -127,11 +133,13 @@ function App() {
 				'Authorization': `Bearer ${data.session.access_token}`,
 			};
 
+			// fetch settings and session list in parallel after initial paint
 			await Promise.all([
 				syncSettingsFromBackend(headers),
 				getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
 			]);
 
+			// if landing directly on a /chat/:id route, load that conversation's history
 			if (route.tab === 'chat' && route.sessionId) {
 				try {
 					const pastChats = await fetchSessionHistory(route.sessionId, headers);
@@ -189,6 +197,7 @@ function App() {
 		setThreadsByKey,
 	]);
 
+	// clear local state and storage on sign-out so preferences don't bleed across accounts
 	const handleLogout = async () => {
 		try {
 			const { error } = await supabase.auth.signOut();
@@ -267,6 +276,7 @@ function App() {
 			/>
 
 			<main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative">
+				{/* mobile top bar for drawer toggle */}
 				<header className="md:hidden shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-200/70 dark:border-slate-800 bg-[#f6f7f5] dark:bg-slate-900">
 					<IconButton label="Open menu" onClick={() => setSidebarOpen(true)}>
 						<MenuIcon />
@@ -277,6 +287,7 @@ function App() {
 					</div>
 				</header>
 
+				{/* route main workspace between past chats cabinet, settings, and active letter */}
 				{activeTab === 'pastChats' ? (
 					<PastChatsView
 						onSelectChat={threads.handleSelectPastChat}

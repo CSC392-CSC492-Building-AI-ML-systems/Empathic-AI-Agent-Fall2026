@@ -27,23 +27,29 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 	const [query, setQuery] = useState('');
 
 	const cleanedQuery = query.trim().toLowerCase();
-	const visibleSessions = useMemo(
-		() =>
-			(sessions ?? []).filter((s) =>
-				(s.session_name ?? '').toLowerCase().includes(cleanedQuery)
-			),
-		[sessions, cleanedQuery]
-	);
+	// display past chats from newest to oldest
+	const visibleSessions = useMemo(() => {
+		const filtered = (sessions ?? []).filter((s) =>
+			(s.session_name ?? '').toLowerCase().includes(cleanedQuery)
+		);
+
+		return [...filtered].sort((a, b) => {
+			const timeA = parseSessionDate(a)?.getTime() ?? Number.NEGATIVE_INFINITY;
+			const timeB = parseSessionDate(b)?.getTime() ?? Number.NEGATIVE_INFINITY;
+			if (timeA === timeB) return 0;
+			return timeB - timeA;
+		});
+	}, [sessions, cleanedQuery]);
 
 	// compare each session's month label against the prior visible session without mutating during render
 	const sessionRows = useMemo(() => {
-		const months = visibleSessions.map(
-			(session) => formatMonthGroup(parseSessionDate(session)) ?? 'November 2026'
-		);
+		const parsedDates = visibleSessions.map((session) => parseSessionDate(session));
+		const months = parsedDates.map((dateObj) => formatMonthGroup(dateObj));
+
 		return visibleSessions.map((session, idx) => {
-			const dateObj = parseSessionDate(session);
+			const dateObj = parsedDates[idx];
 			const monthLabel = months[idx];
-			const showMonthHeader = idx === 0 || monthLabel !== months[idx - 1];
+			const showMonthHeader = Boolean(monthLabel) && (idx === 0 || monthLabel !== months[idx - 1]);
 			return { session, idx, dateObj, monthLabel, showMonthHeader };
 		});
 	}, [visibleSessions]);
@@ -63,6 +69,11 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 
 	const previewSnippet = useMemo(
 		() => getSessionPreviewSnippet(letterData?.session),
+		[letterData]
+	);
+
+	const previewDate = useMemo(
+		() => (letterData ? parseSessionDate(letterData.session) : null),
 		[letterData]
 	);
 
@@ -178,13 +189,15 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 												</span>
 
 												<div className="flex shrink-0 items-center gap-2">
-													<span
-														className={`text-xs ${
-															isHovered ? 'text-[#3f3226] dark:text-slate-200' : 'text-ink-secondary'
-														}`}
-													>
-														{formatShortDate(dateObj, idx)}
-													</span>
+													{dateObj && (
+														<span
+															className={`text-xs ${
+																isHovered ? 'text-[#3f3226] dark:text-slate-200' : 'text-ink-secondary'
+															}`}
+														>
+															{formatShortDate(dateObj, idx)}
+														</span>
+													)}
 
 													<span
 														className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
@@ -275,9 +288,11 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 													<span className="text-xs font-medium text-ink-secondary">Sam to you</span>
 												</div>
 
-												<time className="text-xs text-ink-secondary">
-													{formatFullDate(parseSessionDate(letterData.session), letterData.index)}
-												</time>
+												{previewDate && (
+													<time className="text-xs text-ink-secondary">
+														{formatFullDate(previewDate, letterData.index)}
+													</time>
+												)}
 											</div>
 
 											<h2 className="font-serif text-3xl font-normal leading-tight text-ink-primary sm:text-4xl">
