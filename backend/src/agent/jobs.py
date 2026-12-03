@@ -1,6 +1,6 @@
 import asyncio
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from ..database.dao.message_dao import MessageDao
@@ -69,6 +69,7 @@ class GenericJob:
     turn_count: int = 0
     session: Session | None = None
     decision: Decision | None = None
+    updated_memory_keys: set[str] = field(default_factory=set)
 
     def _finish(self, response: str) -> None:
         if not self.response_future.done():
@@ -89,10 +90,13 @@ class GenericJob:
             memories = await self.user_dao.get_memories(session.user_id)
             for memory_key in memories:
                 memories[memory_key] = memories[memory_key][0]
-            if self.turn_count == 0:
-                session = replace(session, memories_at_turn_start=memories.copy())
             tool_context = await self.session_dao.get_tool_context(self.session_id)
-            raw = await model_decide(session, tool_context=tool_context, memories=memories)
+            raw = await model_decide(
+                session,
+                tool_context=tool_context,
+                memories=memories,
+                updated_memory_keys=sorted(self.updated_memory_keys),
+            )
             decision = parse(raw)
 
             job = JOB_TYPES[decision.call](
@@ -106,13 +110,25 @@ class GenericJob:
                 session_id=self.session_id,
                 message=self.message,
                 decision=decision,
+                updated_memory_keys=self.updated_memory_keys,
             )
 
             if decision.is_tool_call:
                 await self.message_dao.add_message("tool", decision.raw, self.session_id)
 
         if job is None:
-            raise RuntimeError(f"Agent exceeded the decision turn limit ({TURN_LIMIT})")
+            job = ResponseJob(
+                message_dao=self.message_dao,
+                session_dao=self.session_dao,
+                user_dao=self.user_dao,
+                response_future=self.response_future,
+                queue=self.queue,
+                turn_count=self.turn_count + 1,
+                session=session,
+                session_id=self.session_id,
+                message=self.message,
+                decision=None,
+            )
 
         await self.queue.put(job)
 
@@ -188,6 +204,7 @@ class UpdateMemoryJob(GenericJob):
                                           self.decision.memory_key,
                                           self.decision.content,
                                           self.session.session_id)
+        self.updated_memory_keys.add(self.decision.memory_key)
         await self._decide(self.session)
 
 """
