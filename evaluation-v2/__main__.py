@@ -7,9 +7,11 @@ import sys
 from pathlib import Path
 
 from evaluation.dataset_loader import DatasetError
+from evaluation.llm import LLMError, OpenAICompatibleClient
 from evaluation.test import DEFAULT_MAX_TOKENS, EndpointError
 
 from .cases import prepare_cases, read_prompt
+from .pregrade import pregrade
 from .runner import generate
 from .scoring import score
 
@@ -25,6 +27,19 @@ def add_inputs(command: argparse.ArgumentParser) -> None:
     command.add_argument(
         "--prompt-file", type=Path, help="Override SAM's system prompt"
     )
+
+
+async def run_pregrade(args) -> int:
+    async with OpenAICompatibleClient() as llm:
+        return await pregrade(
+            args.run,
+            llm,
+            args.model,
+            judge_prompt=args.judge_prompt,
+            labeller_prompt=args.labeller_prompt,
+            parallel=args.parallel,
+            output=args.output,
+        )
 
 
 def main() -> int:
@@ -65,6 +80,20 @@ def main() -> int:
         "--manifest", type=Path, help="Archive a training manifest JSON file"
     )
 
+    pregrading = commands.add_parser(
+        "pregrade", help="Fill in a blind scorecard with an LLM judge"
+    )
+    pregrading.add_argument("--run", type=Path, required=True)
+    pregrading.add_argument(
+        "--model", required=True, help="Grader model, never one being tested"
+    )
+    pregrading.add_argument("--judge-prompt", default="v001")
+    pregrading.add_argument("--labeller-prompt", default="v001")
+    pregrading.add_argument("--parallel", type=int, default=4)
+    pregrading.add_argument(
+        "--output", type=Path, help="Where to save grades, sam-graded.json by default"
+    )
+
     scoring = commands.add_parser(
         "score", help="Validate grades and summarize decoded pairs"
     )
@@ -96,6 +125,10 @@ def main() -> int:
             if not 0 <= args.min_delta <= 6:
                 parser.error("min-delta must be between 0 and 6")
             return asyncio.run(generate(args))
+        if args.command == "pregrade":
+            if args.parallel < 1:
+                parser.error("parallel must be positive")
+            return asyncio.run(run_pregrade(args))
         return score(args.run, args.graded)
     except (
         OSError,
@@ -104,6 +137,7 @@ def main() -> int:
         KeyError,
         EndpointError,
         DatasetError,
+        LLMError,
     ) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
