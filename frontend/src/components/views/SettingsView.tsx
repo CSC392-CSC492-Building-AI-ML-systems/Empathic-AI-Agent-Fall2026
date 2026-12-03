@@ -8,7 +8,7 @@ import {
 	MAX_SAM_NAME_LENGTH,
 	NOTEBOOK_PAPER_STYLE,
 	SETTINGS_FIELD_CLASS,
-	isValidAvatarSrc,
+	isValidPFPSrc,
 } from '../../lib/PFPPresets';
 import {
 	saveSamNameToBackend,
@@ -45,10 +45,6 @@ export function SettingsView({
 	const [nameInput, setNameInput] = useState(samName);
 	const [savedNotice, setSavedNotice] = useState(false);
 
-	useEffect(() => {
-		setNameInput(samName);
-	}, [samName]);
-
 	// let esc close the settings popup cleanly
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
@@ -61,13 +57,13 @@ export function SettingsView({
 	}, [onBackToChat]);
 
 	const handleSaveUserPFP = async (userPFPUrl: string | null) => {
-		const cleanedUrl = isValidAvatarSrc(userPFPUrl) ? userPFPUrl : null;
+		const cleanedUrl = isValidPFPSrc(userPFPUrl) ? userPFPUrl : null;
 		onSelectUserPFP?.(cleanedUrl);
 		await saveUserPfpToBackend(cleanedUrl);
 	};
 
 	const handleSaveSamPFP = async (samPFPUrl: string | null) => {
-		const cleanedUrl = isValidAvatarSrc(samPFPUrl) ? samPFPUrl : null;
+		const cleanedUrl = isValidPFPSrc(samPFPUrl) ? samPFPUrl : null;
 		onSelectSamPFP?.(cleanedUrl);
 		await saveSamPfpToBackend(cleanedUrl);
 	};
@@ -93,6 +89,7 @@ export function SettingsView({
 	};
 
 	const handleResetName = async () => {
+		setNameInput('Sam');
 		await handleChangeSamName('Sam');
 	};
 

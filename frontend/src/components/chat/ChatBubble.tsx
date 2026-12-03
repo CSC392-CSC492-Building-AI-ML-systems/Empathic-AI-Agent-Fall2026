@@ -1,7 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { HeartIcon, MoreIcon } from '../buttons/Icons';
 import { IconButton } from '../buttons/IconButton';
 import type { Sender } from '../../types/chat';
@@ -31,7 +31,11 @@ const MARKDOWN_COMPONENTS: Components = {
 			{children}
 		</blockquote>
 	),
-	hr: () => <div aria-hidden="true" className="h-7 flex items-center"><hr className="w-full border-[#dfd2bc] dark:border-slate-700" /></div>,
+	hr: () => (
+		<div aria-hidden="true" className="h-7 flex items-center">
+			<hr className="w-full border-[#dfd2bc] dark:border-slate-700" />
+		</div>
+	),
 	table: ({ children }) => (
 		<div className="overflow-x-auto my-0">
 			<table className="w-full text-sm leading-6.75 border-collapse">{children}</table>
@@ -82,11 +86,6 @@ interface StampPFPProps {
 // which is a square slightly rotated
 function StampPFP({ src, alt, isBot }: StampPFPProps) {
 	const [imgFailed, setImgFailed] = useState(false);
-
-	useEffect(() => {
-		setImgFailed(false);
-	}, [src]);
-
 	const showImage = Boolean(src) && !imgFailed;
 
 	return (
@@ -100,6 +99,7 @@ function StampPFP({ src, alt, isBot }: StampPFPProps) {
 			<span className="flex h-full w-full items-center justify-center overflow-hidden border border-dashed border-current/60">
 				{showImage ? (
 					<img
+						key={src}
 						src={src!}
 						alt={alt}
 						onError={() => setImgFailed(true)}

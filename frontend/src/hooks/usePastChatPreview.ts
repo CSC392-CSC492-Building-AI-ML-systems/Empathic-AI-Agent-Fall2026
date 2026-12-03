@@ -5,7 +5,7 @@ import type { ChatSession } from '../types/chat';
 // controls the hover/focus letter slide-out animation and grace timer
 export function usePastChatPreview(visibleSessions: ChatSession[]) {
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
-	const [displayedSession, setDisplayedSession] = useState<{ session: ChatSession; index: number } | null>(null);
+	const [lastHovered, setLastHovered] = useState<{ session: ChatSession; index: number } | null>(null);
 	const [hasLanded, setHasLanded] = useState(false);
 	const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
@@ -30,23 +30,19 @@ export function usePastChatPreview(visibleSessions: ChatSession[]) {
 
 	const activeIndex = visibleSessions.findIndex((s) => s.session_id === hoveredId);
 	const activeSession = activeIndex >= 0 ? visibleSessions[activeIndex] : null;
-
-	// keep the last hovered session in displayedSession so retracting doesn't blank out mid-slide
-	useEffect(() => {
-		if (activeSession) {
-			setDisplayedSession({ session: activeSession, index: activeIndex });
-		}
-	}, [activeSession, activeIndex]);
-
-	const letterData = activeSession
-		? { session: activeSession, index: activeIndex }
-		: displayedSession;
+	const currentMatch = activeSession ? { session: activeSession, index: activeIndex } : null;
+	const letterData = currentMatch ?? lastHovered;
 
 	// fly out from the cabinet on first open; stay landed when hopping between rows
 	const launchLetterFromCabinet = (sessionId: string) => {
 		clearTimers();
 		const alreadyOpen = hoveredId !== null || hasLanded;
 		setHoveredId(sessionId);
+
+		const matchedIndex = visibleSessions.findIndex((s) => s.session_id === sessionId);
+		if (matchedIndex >= 0) {
+			setLastHovered({ session: visibleSessions[matchedIndex], index: matchedIndex });
+		}
 
 		if (alreadyOpen) {
 			setHasLanded(true);

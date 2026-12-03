@@ -73,5 +73,5 @@ export function getSessionPreviewSnippet(session: ChatSession | null | undefined
 	const s = session as SessionWithTimestamps;
 	const rawSnippet = s.preview ?? s.last_message ?? s.summary;
 	if (rawSnippet && rawSnippet.trim().length > 0) return rawSnippet.trim();
-	return `What did you notice when you reflected on "${session.session_name || 'this conversation'}"?`;
+	return `Remember when we chatted about "${session.session_name || 'this conversation'}"?`;
 }

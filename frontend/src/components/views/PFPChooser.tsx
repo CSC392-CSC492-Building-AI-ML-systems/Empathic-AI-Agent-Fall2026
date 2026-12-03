@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Button } from '../buttons/Button';
 import { PRESS, FOCUS } from '../buttons/styles';
-import { INITIAL_PFP_PRESETS, isValidAvatarSrc } from '../../lib/PFPPresets';
+import { INITIAL_PFP_PRESETS, isValidPFPSrc } from '../../lib/PFPPresets';
 
 interface PFPChooserProps {
 	title: string;
@@ -23,17 +23,10 @@ export function PFPChooser({
 }: PFPChooserProps) {
 	const [presets, setPresets] = useState(INITIAL_PFP_PRESETS);
 	const [uploadedPFPs, setUploadedPFPs] = useState<string[]>(() =>
-		isValidAvatarSrc(currentPFP) && !INITIAL_PFP_PRESETS.some((p) => p.src === currentPFP)
+		isValidPFPSrc(currentPFP) && !INITIAL_PFP_PRESETS.some((p) => p.src === currentPFP)
 			? [currentPFP]
 			: []
 	);
-
-	// keep any already-saved custom pfp visible in the picker list on mount/sync
-	useEffect(() => {
-		if (isValidAvatarSrc(currentPFP) && !presets.some((p) => p.src === currentPFP)) {
-			setUploadedPFPs((prev) => (prev.includes(currentPFP) ? prev : [...prev, currentPFP]));
-		}
-	}, [currentPFP, presets]);
 
 	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -41,7 +34,7 @@ export function PFPChooser({
 
 		const reader = new FileReader();
 		reader.onload = () => {
-			if (typeof reader.result === 'string' && isValidAvatarSrc(reader.result)) {
+			if (typeof reader.result === 'string' && isValidPFPSrc(reader.result)) {
 				const dataUrl = reader.result;
 				setUploadedPFPs((prev) => (prev.includes(dataUrl) ? prev : [...prev, dataUrl]));
 				onSelectPFP?.(dataUrl);
@@ -52,20 +45,34 @@ export function PFPChooser({
 		e.target.value = '';
 	};
 
-	const allOptions = [
-		...presets.map((p) => ({
-			id: p.id,
-			label: p.label,
-			src: p.src,
-			kind: 'preset' as const,
-		})),
-		...uploadedPFPs.map((src, index) => ({
-			id: `uploaded-${index}`,
-			label: `Uploaded photo ${index + 1}`,
-			src,
-			kind: 'uploaded' as const,
-		})),
-	];
+	const allOptions = useMemo(() => {
+		const base = [
+			...presets.map((p) => ({
+				id: p.id,
+				label: p.label,
+				src: p.src,
+				kind: 'preset' as const,
+			})),
+			...uploadedPFPs.map((src, index) => ({
+				id: `uploaded-${index}`,
+				label: `Uploaded photo ${index + 1}`,
+				src,
+				kind: 'uploaded' as const,
+			})),
+		];
+
+		// include a saved external avatar if it isn't in presets or uploads yet
+		if (isValidPFPSrc(currentPFP) && !base.some((opt) => opt.src === currentPFP)) {
+			base.push({
+				id: 'current-external',
+				label: 'Current photo',
+				src: currentPFP,
+				kind: 'uploaded' as const,
+			});
+		}
+
+		return base;
+	}, [presets, uploadedPFPs, currentPFP]);
 
 	// keep at least one avatar option around so removing everything doesn't leave an empty row
 	const canDeleteAny = allOptions.length > 1;
@@ -82,13 +89,12 @@ export function PFPChooser({
 			setUploadedPFPs((prev) => prev.filter((src) => src !== optionToRemove.src));
 		}
 
-		// if the deleted avatar was active, switch to another remaining option
 		if (currentPFP === optionToRemove.src) {
 			onSelectPFP?.(remainingOptions[0]?.src ?? null);
 		}
 	};
 
-	const activePFP = isValidAvatarSrc(currentPFP) ? currentPFP : null;
+	const activePFP = isValidPFPSrc(currentPFP) ? currentPFP : null;
 
 	return (
 		<div className="border-t border-dashed border-paper-border pt-4 space-y-3">

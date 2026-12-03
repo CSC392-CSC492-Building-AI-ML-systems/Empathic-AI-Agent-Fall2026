@@ -1,4 +1,4 @@
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
 	fetchSessionHistory,
 	fetchAllSessions,
@@ -12,6 +12,14 @@ import type { ActiveTab, BackendHistoryItem, ChatMessage, ChatSession, Mood } fr
 
 // fallback reply when the backend is unreachable or returns an empty response
 const CONNECTION_FALLBACK = "Pardon? I don't think I understood correctly, can you repeat what you said again?";
+const SESSIONS_DEDUPE_WINDOW_MS = 3000;
+
+const MOOD_PROMPTS: Record<Mood, string> = {
+	terrible: "Oh no, I'm sorry to hear that. What happened today?",
+	great: "Glad to hear that! What's on your mind today?",
+	good: "Glad to hear that! What's on your mind today?",
+	alright: 'Hope your day gets better! How can I assist you?',
+};
 
 type ThreadState = {
 	messages: ChatMessage[];
@@ -55,9 +63,15 @@ export function useChatThreads({
 	const [isLoadingSessions, setIsLoadingSessions] = useState(false);
 
 	const activeThreadKey = sessionId ?? draftKey;
-	// ref lets async session creation check which thread the user is still looking at
+	// keep ref synced in an effect so async session creation can check the active thread safely
 	const activeThreadKeyRef = useRef(activeThreadKey);
-	activeThreadKeyRef.current = activeThreadKey;
+	useEffect(() => {
+		activeThreadKeyRef.current = activeThreadKey;
+	}, [activeThreadKey]);
+
+	// prevent duplicate /session/get_sessions requests from firing simultaneously or back-to-back
+	const inflightSessionsRef = useRef<Promise<void> | null>(null);
+	const lastSessionsFetchAtRef = useRef<number | null>(null);
 
 	const messages = threadsByKey[activeThreadKey]?.messages ?? [];
 	const isTyping = threadsByKey[activeThreadKey]?.isTyping ?? false;
@@ -111,40 +125,65 @@ export function useChatThreads({
 	};
 
 	// keep the newer timestamp between backend and local state so session ordering doesn't jump back
-	const getAllSessions = async (
-		{ showLoading = true }: { showLoading?: boolean } = {},
-		authHeaders?: AuthHeaders
-	): Promise<void> => {
-		if (showLoading) setIsLoadingSessions(true);
+	const getAllSessions = useCallback(
+		async (
+			{ showLoading = true, force = false }: { showLoading?: boolean; force?: boolean } = {},
+			authHeaders?: AuthHeaders
+		): Promise<void> => {
+			const now = Date.now();
+			if (
+				!force &&
+				lastSessionsFetchAtRef.current !== null &&
+				now - lastSessionsFetchAtRef.current < SESSIONS_DEDUPE_WINDOW_MS
+			) {
+				return;
+			}
 
-		try {
-			const incoming = await fetchAllSessions(authHeaders);
-			if (!incoming) return;
+			if (inflightSessionsRef.current) {
+				return inflightSessionsRef.current;
+			}
 
-			setSessions((prev) => {
-				const prevById = new Map(prev.map((item) => [item.session_id, item]));
-				return incoming.map((item) => {
-					const existing = prevById.get(item.session_id);
-					const incomingTime = item.last_message_at ? Date.parse(item.last_message_at) : NaN;
-					const existingTime = existing?.last_message_at ? Date.parse(existing.last_message_at) : NaN;
+			const runFetch = async () => {
+				if (showLoading) setIsLoadingSessions(true);
 
-					const resolvedLastMessageAt =
-						!Number.isNaN(incomingTime) && !Number.isNaN(existingTime)
-							? incomingTime >= existingTime
-								? item.last_message_at
-								: existing?.last_message_at
-							: item.last_message_at ?? existing?.last_message_at ?? null;
+				try {
+					const incoming = await fetchAllSessions(authHeaders);
+					if (!incoming) return;
 
-					return {
-						...item,
-						last_message_at: resolvedLastMessageAt,
-					};
-				});
-			});
-		} finally {
-			if (showLoading) setIsLoadingSessions(false);
-		}
-	};
+					lastSessionsFetchAtRef.current = Date.now();
+
+					setSessions((prev) => {
+						const prevById = new Map(prev.map((item) => [item.session_id, item]));
+						return incoming.map((item) => {
+							const existing = prevById.get(item.session_id);
+							const incomingTime = item.last_message_at ? Date.parse(item.last_message_at) : NaN;
+							const existingTime = existing?.last_message_at ? Date.parse(existing.last_message_at) : NaN;
+
+							const resolvedLastMessageAt =
+								!Number.isNaN(incomingTime) && !Number.isNaN(existingTime)
+									? incomingTime >= existingTime
+										? item.last_message_at
+										: existing?.last_message_at
+									: item.last_message_at ?? existing?.last_message_at ?? null;
+
+							return {
+								...item,
+								last_message_at: resolvedLastMessageAt,
+							};
+						});
+					});
+				} finally {
+					if (showLoading) setIsLoadingSessions(false);
+					inflightSessionsRef.current = null;
+				}
+			};
+
+			const promise = runFetch();
+			inflightSessionsRef.current = promise;
+			return promise;
+		},
+		[]
+	);
 
 	const startSession = async (
 		originDraftKey: string,
@@ -217,17 +256,8 @@ export function useChatThreads({
 	};
 
 	const handleMoodSelect = (mood: Mood) => {
-		let initialResponse = 'How can I help you today?';
-		if (mood === 'terrible') {
-			initialResponse = "Oh no, I'm sorry to hear that. What happened today?";
-		} else if (mood === 'great' || mood === 'good') {
-			initialResponse = "Glad to hear that! What's on your mind today?";
-		} else if (mood === 'alright') {
-			initialResponse = 'Hope your day gets better! How can I assist you?';
-		}
-
 		setThreadMessages(activeThreadKey, () => [
-			{ id: Date.now(), sender: 'sam', text: initialResponse },
+			{ id: Date.now(), sender: 'sam', text: MOOD_PROMPTS[mood] ?? 'How can I help you today?' },
 		]);
 	};
 
@@ -293,11 +323,7 @@ export function useChatThreads({
 		await sendMessageAndAppendReply({
 			originSessionId,
 			originKey,
-			payload: {
-				text: trimmedInput,
-				sender: 'user',
-				timestamp: nowIso,
-			},
+			payload: { text: trimmedInput, sender: 'user', timestamp: nowIso },
 		});
 	};
 
@@ -330,7 +356,7 @@ export function useChatThreads({
 	};
 
 	const handleOpenPastChats = () => {
-		getAllSessions({ showLoading: sessions.length === 0 });
+		void getAllSessions({ showLoading: sessions.length === 0, force: true });
 		navigateTo('pastChats');
 	};
 
@@ -356,6 +382,8 @@ export function useChatThreads({
 		setThreadsByKey({});
 		setDraftKey(createDraftKey());
 		setSessions([]);
+		inflightSessionsRef.current = null;
+		lastSessionsFetchAtRef.current = null;
 	};
 
 	return {

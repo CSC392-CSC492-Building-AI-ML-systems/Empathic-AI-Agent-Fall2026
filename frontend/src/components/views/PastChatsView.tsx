@@ -35,6 +35,19 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 		[sessions, cleanedQuery]
 	);
 
+	// compare each session's month label against the prior visible session without mutating during render
+	const sessionRows = useMemo(() => {
+		const months = visibleSessions.map(
+			(session) => formatMonthGroup(parseSessionDate(session)) ?? 'November 2026'
+		);
+		return visibleSessions.map((session, idx) => {
+			const dateObj = parseSessionDate(session);
+			const monthLabel = months[idx];
+			const showMonthHeader = idx === 0 || monthLabel !== months[idx - 1];
+			return { session, idx, dateObj, monthLabel, showMonthHeader };
+		});
+	}, [visibleSessions]);
+
 	const {
 		hoveredId,
 		setHoveredId,
@@ -52,8 +65,6 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 		() => getSessionPreviewSnippet(letterData?.session),
 		[letterData]
 	);
-
-	let lastMonthLabel: string | null = 'November 2026';
 
 	return (
 		<div className="min-h-full w-full bg-desk-bg text-ink-primary px-6 py-7 lg:px-10 transition-colors duration-200">
@@ -118,12 +129,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 								aria-label="Filed conversations"
 								className="max-h-97.5 space-y-2.5 overflow-y-auto overflow-x-visible rounded-md bg-accent-walnut-dark p-3 pr-2.5 shadow-inner"
 							>
-								{visibleSessions.map((session, idx) => {
-									const dateObj = parseSessionDate(session);
-									const monthLabel = formatMonthGroup(dateObj) ?? 'November 2026';
-									const showMonthHeader = idx === 0 || monthLabel !== lastMonthLabel;
-									lastMonthLabel = monthLabel;
-
+								{sessionRows.map(({ session, idx, dateObj, monthLabel, showMonthHeader }) => {
 									const isHovered = hoveredId === session.session_id;
 									const isConfirming = confirmingId === session.session_id;
 
@@ -299,8 +305,7 @@ export function PastChatsView({ onSelectChat, sessions, onDeleteChat, isLoading 
 															size="sm"
 															className="rounded-xs! border-icon-primary! bg-icon-primary! hover:bg-[#64281d]!"
 															onClick={() => {
-																const idToDelete = letterData.session.session_id;
-																onDeleteChat(idToDelete);
+																onDeleteChat(letterData.session.session_id);
 																setConfirmingId(null);
 															}}
 														>

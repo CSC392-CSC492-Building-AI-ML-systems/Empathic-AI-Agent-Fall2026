@@ -35,10 +35,6 @@ export function Sidebar({
 }: SidebarProps) {
 	const [pfpBroken, setPfpBroken] = useState(false);
 
-	useEffect(() => {
-		setPfpBroken(false);
-	}, [userPFP]);
-
 	// esc closes the drawer on small screens
 	useEffect(() => {
 		if (!isOpen) return;
@@ -135,6 +131,7 @@ export function Sidebar({
 						<div className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-white/50 dark:bg-slate-900/60">
 							{showUserAvatar ? (
 								<img
+									key={userPFP}
 									src={userPFP!}
 									alt=""
 									onError={() => setPfpBroken(true)}

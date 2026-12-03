@@ -14,7 +14,7 @@ export const INITIAL_PFP_PRESETS = [
 ];
 
 // only accept safe image urls/data/paths so invalid strings don't turn into broken images
-export function isValidAvatarSrc(src: string | null | undefined): src is string {
+export function isValidPFPSrc(src: string | null | undefined): src is string {
 	if (typeof src !== 'string') return false;
 	const trimmed = src.trim();
 	if (!trimmed) return false;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { IconButton } from './components/buttons/IconButton';
 import { HeartIcon, MenuIcon } from './components/buttons/Icons';
@@ -6,114 +6,80 @@ import { Letter } from './components/chat/Letter';
 import { PastChatsView } from './components/views/PastChatsView';
 import { LoginView } from './components/views/LoginView';
 import { SettingsView } from './components/views/SettingsView';
-import { supabase } from './lib/supabaseClient';
 import { AuthCallback, type AccountSettingsPayload } from './components/views/AuthCallback';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useAccountPreferences } from './hooks/useAccountPreferences';
 import { mapHistoryToMessages, useChatThreads } from './hooks/useChatThreads';
 import { getStoredUsername, getPathForRoute, parseRoute } from './lib/storage';
 import { fetchSessionHistory, type AuthHeaders } from './services/sessionApi';
+import { supabase } from './lib/supabaseClient';
 import type { ActiveTab, ChatSession, SidebarTab } from './types/chat';
 import './App.css';
 
-function App() {
-	const initialRoute = parseRoute(window.location.pathname);
-	const isAuthCallback = window.location.pathname === '/auth/callback';
+const resolveUserName = (user: { user_metadata?: Record<string, unknown> }): string | null =>
+	getStoredUsername() ||
+	(typeof user.user_metadata?.username === 'string' ? user.user_metadata.username : null) ||
+	(typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null);
 
-	// auth + route state
-	const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+function App() {
+	const isAuthCallback = window.location.pathname === '/auth/callback';
+	const initialRoute = parseRoute(window.location.pathname);
+
+	const [isCheckingAuth, setIsCheckingAuth] = useState(!isAuthCallback);
 	const [activeTab, setActiveTab] = useState<ActiveTab>(initialRoute.tab);
 	const [sessionId, setSessionId] = useState<string | null>(initialRoute.sessionId);
 	const [userId, setUserId] = useState<string | null>(null);
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 
-	const {
-		inputVal,
-		setInputVal,
-		listening,
-		browserSupportsSpeechRecognition,
-		handleToggleMic,
-		stopVoiceInput,
-	} = useVoiceInput();
+	const voice = useVoiceInput();
+	const prefs = useAccountPreferences(activeTab, isAuthCallback);
 
-	const {
-		username,
-		theme,
-		samPFP,
-		userPFP,
-		samName,
-		applyUsername,
-		applyAccountSettings,
-		handleSelectSamPFP,
-		handleSelectUserPFP,
-		handleChangeSamName,
-		handleToggleTheme,
-		syncSettingsFromBackend,
-		resetPreferencesOnLogout,
-	} = useAccountPreferences(activeTab, isAuthCallback);
-
-	// sync active tab + session id with browser history
-	const navigateTo = (tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
+	const navigateTo = useCallback((tab: ActiveTab, nextSessionId: string | null = null, replace = false) => {
 		setActiveTab(tab);
 		setSessionId(nextSessionId);
-
 		const nextPath = getPathForRoute(tab, nextSessionId);
 		if (window.location.pathname !== nextPath) {
-			if (replace) {
-				window.history.replaceState({}, '', nextPath);
-			} else {
-				window.history.pushState({}, '', nextPath);
-			}
+			window.history[replace ? 'replaceState' : 'pushState']({}, '', nextPath);
 		}
-	};
+	}, []);
 
-	const {
-		messages,
-		isTyping,
-		sessions,
-		setSessions,
-		isLoadingSessions,
-		setThreadsByKey,
-		getAllSessions,
-		handleMoodSelect,
-		handleNewChat,
-		handleBranch,
-		handleSubmit,
-		handleSelectPastChat,
-		handleOpenPastChats,
-		handleDeleteChat,
-		resetChatState,
-	} = useChatThreads({
+	const threads = useChatThreads({
 		sessionId,
-		inputVal,
-		setInputVal,
-		stopVoiceInput,
+		inputVal: voice.inputVal,
+		setInputVal: voice.setInputVal,
+		stopVoiceInput: voice.stopVoiceInput,
 		navigateTo,
 		onUnverifiedSession: () => {
 			setUserId(null);
-			resetChatState();
+			threads.resetChatState();
 			setSessionId(null);
 			navigateTo('login', null, true);
 		},
 	});
 
-	// restore supabase session, route, settings, and active chat on page load
+	const handleLoginSuccess = useCallback(
+		(
+			loginId: string,
+			loginSessions: ChatSession[],
+			loginUsername?: string | null,
+			accountSettings?: AccountSettingsPayload | null
+		) => {
+			setUserId(loginId);
+			if (loginSessions.length > 0) {
+				threads.setSessions(loginSessions);
+			}
+			const cleanedName = loginUsername?.trim();
+			if (cleanedName) prefs.applyUsername(cleanedName);
+			prefs.applyAccountSettings(accountSettings);
+			void threads.getAllSessions({ showLoading: false });
+		},
+		[prefs, threads]
+	);
+
 	useEffect(() => {
-		if (isAuthCallback) {
-			setIsCheckingAuth(false);
-			return;
-		}
+		if (isAuthCallback) return;
 
 		let isMounted = true;
-		const getUserName = (user: { user_metadata?: Record<string, unknown> }) => {
-			const resolvedName =
-				getStoredUsername() ||
-				(typeof user.user_metadata?.username === 'string' ? user.user_metadata.username : null) ||
-				(typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null);
-			if (resolvedName) {
-				applyUsername(resolvedName);
-			}
-		};
 
 		const restoreSession = async () => {
 			const { data, error } = await supabase.auth.getSession();
@@ -126,8 +92,10 @@ function App() {
 				return;
 			}
 
-			setUserId(data.session.user.id);
-			getUserName(data.session.user);
+			const currentUserId = data.session.user.id;
+			setUserId(currentUserId);
+			const resolvedName = resolveUserName(data.session.user);
+			if (resolvedName) prefs.applyUsername(resolvedName);
 
 			const route = parseRoute(window.location.pathname);
 			setActiveTab(route.tab);
@@ -140,8 +108,8 @@ function App() {
 			};
 
 			await Promise.all([
-				syncSettingsFromBackend(headers),
-				getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
+				prefs.syncSettingsFromBackend(headers),
+				threads.getAllSessions({ showLoading: route.tab === 'pastChats' }, headers),
 			]);
 
 			if (route.tab === 'chat' && route.sessionId) {
@@ -150,7 +118,7 @@ function App() {
 					if (!isMounted) return;
 
 					if (pastChats) {
-						setThreadsByKey((prev) => ({
+						threads.setThreadsByKey((prev) => ({
 							...prev,
 							[route.sessionId!]: {
 								messages: mapHistoryToMessages(pastChats),
@@ -160,37 +128,39 @@ function App() {
 					} else {
 						navigateTo('chat', null, true);
 					}
-				} catch (error) {
-					console.error('Failed to restore active chat:', error);
+				} catch (err) {
+					console.error('Failed to restore active chat:', err);
 				}
 			}
 		};
 
-		restoreSession();
+		void restoreSession();
 
-		const handlePopState = () => {
+		const onPopState = () => {
 			const route = parseRoute(window.location.pathname);
 			setActiveTab(route.tab);
 			setSessionId(route.sessionId);
 		};
-		window.addEventListener('popstate', handlePopState);
+		window.addEventListener('popstate', onPopState);
 
 		const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+			if (!isMounted) return;
 			if (event === 'SIGNED_OUT' || !session) {
 				setUserId(null);
 				setActiveTab('login');
-			} else if (event === 'SIGNED_IN' && isMounted) {
+			} else if (event === 'SIGNED_IN') {
 				setUserId(session.user.id);
-				getUserName(session.user);
+				const resolvedName = resolveUserName(session.user);
+				if (resolvedName) prefs.applyUsername(resolvedName);
 			}
 		});
 
 		return () => {
 			isMounted = false;
-			window.removeEventListener('popstate', handlePopState);
+			window.removeEventListener('popstate', onPopState);
 			authListener.subscription.unsubscribe();
 		};
-	}, [isAuthCallback]);
+	}, [isAuthCallback, navigateTo, prefs, threads]);
 
 	const handleLogout = async () => {
 		try {
@@ -199,28 +169,14 @@ function App() {
 				console.error('Logout failed:', error);
 				return;
 			}
-
 			setUserId(null);
-			resetPreferencesOnLogout();
-			resetChatState();
-			setInputVal('');
+			prefs.resetPreferencesOnLogout();
+			threads.resetChatState();
+			voice.setInputVal('');
 			navigateTo('login', null, true);
-		} catch (error) {
-			console.error('Error logging out:', error);
+		} catch (err) {
+			console.error('Error logging out:', err);
 		}
-	};
-
-	const handleLoginSuccess = (
-		loginId: string,
-		loginSessions: ChatSession[],
-		loginUsername?: string | null,
-		accountSettings?: AccountSettingsPayload | null
-	) => {
-		setUserId(loginId);
-		setSessions(loginSessions);
-		applyUsername(loginUsername);
-		applyAccountSettings(accountSettings);
-		void getAllSessions({ showLoading: false });
 	};
 
 	const sidebarTabState: SidebarTab =
@@ -230,24 +186,32 @@ function App() {
 			? 'login'
 			: activeTab === 'pastChats'
 			? 'pastChats'
-			: messages.length === 0
+			: threads.messages.length === 0
 			? 'chat_new'
 			: 'chat_active';
 
-	const displayName = username && username !== 'User' ? username : '';
+	const displayName = prefs.username && prefs.username !== 'User' ? prefs.username : '';
 
-	return (
-		<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans transition-colors duration-200 antialiased">
-			{isAuthCallback ? (
+	if (isAuthCallback) {
+		return (
+			<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans antialiased">
 				<AuthCallback
 					onLoginSuccess={(loginId, loginSessions, loginUsername, accountSettings) => {
 						handleLoginSuccess(loginId, loginSessions, loginUsername, accountSettings);
 						navigateTo('chat', null, true);
 					}}
 				/>
-			) : isCheckingAuth ? (
-				<div className="flex-1 flex items-center justify-center bg-desk-bg dark:bg-slate-950" />
-			) : activeTab === 'login' ? (
+			</div>
+		);
+	}
+
+	if (isCheckingAuth) {
+		return <div className="flex h-dvh w-full items-center justify-center bg-desk-bg dark:bg-slate-950" />;
+	}
+
+	if (activeTab === 'login') {
+		return (
+			<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans antialiased">
 				<LoginView
 					onBackToChat={() => navigateTo('chat', sessionId)}
 					onLoginSuccess={(loginId, loginSessions, loginUsername, accountSettings) => {
@@ -256,78 +220,79 @@ function App() {
 						setTimeout(() => setActiveTab('chat'), 2000);
 					}}
 				/>
-			) : (
-				<>
-					<Sidebar
-						activeTab={sidebarTabState}
-						onNewChat={handleNewChat}
-						onOpenPastChats={handleOpenPastChats}
-						onOpenSettings={() => navigateTo('settings')}
-						isLoggedIn={Boolean(userId)}
-						onLogout={handleLogout}
-						isOpen={sidebarOpen}
-						onClose={() => setSidebarOpen(false)}
-						username={username}
-						userPFP={userPFP}
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex h-dvh w-full bg-[#f6f7f5] dark:bg-slate-900 text-gray-800 dark:text-slate-100 font-sans transition-colors duration-200 antialiased">
+			<Sidebar
+				activeTab={sidebarTabState}
+				onNewChat={threads.handleNewChat}
+				onOpenPastChats={threads.handleOpenPastChats}
+				onOpenSettings={() => navigateTo('settings')}
+				isLoggedIn={Boolean(userId)}
+				onLogout={handleLogout}
+				isOpen={sidebarOpen}
+				onClose={() => setSidebarOpen(false)}
+				username={prefs.username}
+				userPFP={prefs.userPFP}
+			/>
+
+			<main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative">
+				<header className="md:hidden shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-200/70 dark:border-slate-800 bg-[#f6f7f5] dark:bg-slate-900">
+					<IconButton label="Open menu" onClick={() => setSidebarOpen(true)}>
+						<MenuIcon />
+					</IconButton>
+					<div className="flex items-center gap-2">
+						<HeartIcon />
+						<span className="font-bold text-lg tracking-tight text-gray-900 dark:text-slate-100">chat</span>
+					</div>
+				</header>
+
+				{activeTab === 'pastChats' ? (
+					<PastChatsView
+						onSelectChat={threads.handleSelectPastChat}
+						sessions={threads.sessions}
+						onDeleteChat={threads.handleDeleteChat}
+						isLoading={threads.isLoadingSessions}
 					/>
-
-					<main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative">
-						{/* mobile top bar with drawer toggle */}
-						<header className="md:hidden shrink-0 flex items-center gap-2 px-3 py-2 border-b border-gray-200/70 dark:border-slate-800 bg-[#f6f7f5] dark:bg-slate-900">
-							<IconButton label="Open menu" onClick={() => setSidebarOpen(true)}>
-								<MenuIcon />
-							</IconButton>
-							<div className="flex items-center gap-2">
-								<HeartIcon />
-								<span className="font-bold text-lg tracking-tight text-gray-900 dark:text-slate-100">chat</span>
-							</div>
-						</header>
-
-						{activeTab === 'pastChats' ? (
-							<PastChatsView
-								onSelectChat={handleSelectPastChat}
-								sessions={sessions}
-								onDeleteChat={handleDeleteChat}
-								isLoading={isLoadingSessions}
-							/>
-						) : activeTab === 'settings' ? (
-							<SettingsView
-								onBackToChat={() => navigateTo('chat', sessionId)}
-								theme={theme}
-								onToggleTheme={handleToggleTheme}
-								samPFP={samPFP}
-								onSelectSamPFP={handleSelectSamPFP}
-								userPFP={userPFP}
-								onSelectUserPFP={handleSelectUserPFP}
-								samName={samName}
-								onChangeSamName={handleChangeSamName}
-							/>
-						) : (
-							<Letter
-								samName={samName}
-								username={username}
-								displayName={displayName}
-								samPFP={samPFP}
-								userPFP={userPFP}
-								messages={messages}
-								isTyping={isTyping}
-								inputVal={inputVal}
-								listening={listening}
-								browserSupportsSpeechRecognition={browserSupportsSpeechRecognition}
-								onSelectSamPFP={handleSelectSamPFP}
-								onMoodSelect={handleMoodSelect}
-								onBranch={handleBranch}
-								onInputChange={(e) => {
-									stopVoiceInput();
-									setInputVal(e.target.value);
-								}}
-								onSubmit={handleSubmit}
-								onToggleMic={handleToggleMic}
-							/>
-						)}
-					</main>
-				</>
-			)}
+				) : activeTab === 'settings' ? (
+					<SettingsView
+						onBackToChat={() => navigateTo('chat', sessionId)}
+						theme={prefs.theme}
+						onToggleTheme={prefs.handleToggleTheme}
+						samPFP={prefs.samPFP}
+						onSelectSamPFP={prefs.handleSelectSamPFP}
+						userPFP={prefs.userPFP}
+						onSelectUserPFP={prefs.handleSelectUserPFP}
+						samName={prefs.samName}
+						onChangeSamName={prefs.handleChangeSamName}
+					/>
+				) : (
+					<Letter
+						samName={prefs.samName}
+						username={prefs.username}
+						displayName={displayName}
+						samPFP={prefs.samPFP}
+						userPFP={prefs.userPFP}
+						messages={threads.messages}
+						isTyping={threads.isTyping}
+						inputVal={voice.inputVal}
+						listening={voice.listening}
+						browserSupportsSpeechRecognition={voice.browserSupportsSpeechRecognition}
+						onSelectSamPFP={prefs.handleSelectSamPFP}
+						onMoodSelect={threads.handleMoodSelect}
+						onBranch={threads.handleBranch}
+						onInputChange={(e) => {
+							voice.stopVoiceInput();
+							voice.setInputVal(e.target.value);
+						}}
+						onSubmit={threads.handleSubmit}
+						onToggleMic={voice.handleToggleMic}
+					/>
+				)}
+			</main>
 		</div>
 	);
 }

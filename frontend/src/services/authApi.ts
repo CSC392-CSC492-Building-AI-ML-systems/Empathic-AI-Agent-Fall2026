@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import type { AccountSettingsPayload } from '../components/views/AuthCallback';
 
 // constants used for auth endpoints and password rules
-export const API_BASE_URL = 'http://13.184.78.104:8000/';
+export const API_BASE_URL = 'http://18.119.9.253:8000';
 export const AUTH_CALLBACK_URL =  'http://www.empathic-sam.ca/auth/callback';
 export const MAX_PASSWORD_ATTEMPTS = 5;
 export const TYPING_DELAY_MS = 1000;
