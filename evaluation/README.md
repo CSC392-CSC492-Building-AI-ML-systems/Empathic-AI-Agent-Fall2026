@@ -36,6 +36,9 @@ Clarification Service can use it too.
 - `labeller.py`: `LLMLabeller` asks a separate, fixed model whether a reply
   asks or answers, following the mixed replies rule in the labelling guide. It
   never uses the model being tested
+- `judge.py`: `LLMJudge` grades a reply against a case's must and must_not
+  checks, and scores grounding, fit and tone from 0 to 2. Its grades have the
+  same fields as an evaluation-v2 scorecard
 
 Still to come as the eval issues land:
 
