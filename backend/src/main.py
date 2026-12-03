@@ -2,9 +2,8 @@ import asyncio
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Annotated
-from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agent.worker import Worker
@@ -72,8 +71,7 @@ app.include_router(account.router)
 @app.get("/")
 async def root(
     settings: Annotated[Settings, Depends(get_settings)],
-    response: Response
     ):
-    uuid = str(uuid4())
-    response.set_cookie(key="kms", value=uuid)
-    return {"kms": uuid}
+    """ Returns information on the program. """
+    return {"Name": settings.app_name,
+            "Description": settings.app_description}

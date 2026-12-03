@@ -14,7 +14,7 @@ from .llm import model_compact, model_decide, model_web_search
 from .worker import logger  # REMOVE LATER
 
 TURN_LIMIT = 15
-HISTORY_MESSAGE_LIMIT = 5
+HISTORY_MESSAGE_LIMIT = 50
 SESSION_CLOSED_REPLY = "This session has been terminated."
 
 @dataclass
