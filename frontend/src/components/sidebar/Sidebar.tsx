@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { HeartIcon, PlusIcon, HistoryIcon, LoginIcon, LogoutIcon, SettingsIcon, CloseIcon } from '../buttons/Icons';
 import { IconButton } from '../buttons/IconButton';
 import { SidebarNavItem } from './SidebarNavItem';
@@ -8,7 +8,7 @@ interface SidebarProps {
 	activeTab: SidebarTab;
 	onNewChat: () => void;
 	onOpenPastChats: () => void;
-	onOpenLogin?: () => void; 
+	onOpenLogin?: () => void;
 	onLogout: () => void;
 	onOpenSettings: () => void;
 	isLoggedIn: boolean;
@@ -33,6 +33,11 @@ export function Sidebar({
 	username = 'User',
 	userPFP = null,
 }: SidebarProps) {
+	const [pfpBroken, setPfpBroken] = useState(false);
+
+	useEffect(() => {
+		setPfpBroken(false);
+	}, [userPFP]);
 
 	// esc closes the drawer on small screens
 	useEffect(() => {
@@ -50,7 +55,7 @@ export function Sidebar({
 		onClose?.();
 	};
 
-	const initial = (username || 'U').charAt(0).toUpperCase();
+	const showUserAvatar = Boolean(userPFP) && !pfpBroken;
 
 	return (
 		<>
@@ -128,11 +133,16 @@ export function Sidebar({
 					{/* logged in */}
 					{isLoggedIn && (
 						<div className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-white/50 dark:bg-slate-900/60">
-							{userPFP ? (
-								<img src={userPFP} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+							{showUserAvatar ? (
+								<img
+									src={userPFP!}
+									alt=""
+									onError={() => setPfpBroken(true)}
+									className="w-9 h-9 rounded-full object-cover shrink-0"
+								/>
 							) : (
-								<span className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm font-semibold bg-purple-100 text-purple-700 dark:bg-indigo-900/60 dark:text-indigo-200">
-									{initial}
+								<span className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center bg-purple-100 text-purple-700 dark:bg-indigo-900/60 dark:text-indigo-200">
+									<HeartIcon />
 								</span>
 							)}
 							<div className="min-w-0">
