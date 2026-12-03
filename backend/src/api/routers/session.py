@@ -72,7 +72,8 @@ async def start_conversation_state(
         background_tasks: BackgroundTasks,
         user_id: Annotated[UUID, Depends(get_current_user)]
 ):
-    """Create a session and return the agent's first reply."""
+    """ Starts a conversation with a message,
+        returns the agent's response and session id. """
     session_dao = request.app.state.session_dao
     session_id = await session_dao.create_session(
         user_id=user_id,
@@ -93,7 +94,7 @@ async def get_conversation_state(
         response: Response,
         user_id: Annotated[UUID, Depends(get_current_user)]
 ):
-    """ returns the session formatted for the frontend."""
+    """ Returns the session formatted for the frontend. """
     session_dao = request.app.state.session_dao
     session = await session_dao.get_session(session_id, include_full_history=True)
 
@@ -113,7 +114,8 @@ async def send_conversation_state(
         message: Message,
         user_id: Annotated[UUID, Depends(get_current_user)]
 ):
-    """sends a message to session with {session_id}. Returns the agent's response."""
+    """ Sends a message to session with {session_id},
+        returns the agent's response. """
     session_dao = request.app.state.session_dao
 
     # checks if session belongs to user
@@ -131,7 +133,7 @@ async def delete_session(
         session_id: UUID,
         user_id: Annotated[UUID, Depends(get_current_user)]
 ):
-    """ deletes the session with the given session id. """
+    """ Deletes the session with the given session id. """
     session_dao = request.app.state.session_dao
 
     # checks if session belongs to user
@@ -147,8 +149,8 @@ async def get_session(
         request: Request,
         user_id: Annotated[UUID, Depends(get_current_user)]
 ):
-    """returns a list of session id and names according to the cookie of a logged in user.
-       raises error if theres no valid user login."""
+    """ Returns a list of session id and names according to the cookie of a logged in user.
+        Raises error if theres no valid user login. """
     session_dao = request.app.state.session_dao
 
     # gets session id and names
@@ -159,11 +161,5 @@ async def get_session(
 
     return {"sessions": sessions}
 
-
-@router.get("/test-auth")
-async def test_auth(
-        user_id: Annotated[UUID, Depends(get_current_user)]
-):
-    return {"authenticated": True, "user_id": str(user_id)}
 
 
