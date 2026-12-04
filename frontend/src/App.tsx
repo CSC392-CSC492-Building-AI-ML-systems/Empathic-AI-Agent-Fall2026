@@ -12,15 +12,10 @@ import { useAccountPreferences } from './hooks/useAccountPreferences';
 import { mapHistoryToMessages, useChatThreads } from './hooks/useChatThreads';
 import { getStoredUsername, getPathForRoute, parseRoute } from './lib/storage';
 import { fetchSessionHistory, type AuthHeaders } from './services/sessionApi';
+import { extractUserName } from './services/authApi';
 import { supabase } from './lib/supabaseClient';
 import type { ActiveTab, ChatSession, SidebarTab } from './types/chat';
 import './App.css';
-
-// use stored display name first, then fall back to supabase metadata fields
-const resolveUserName = (user: { user_metadata?: Record<string, unknown> }): string | null =>
-	getStoredUsername() ||
-	(typeof user.user_metadata?.username === 'string' ? user.user_metadata.username : null) ||
-	(typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null);
 
 function App() {
 	const isAuthCallback = window.location.pathname === '/auth/callback';
@@ -120,7 +115,7 @@ function App() {
 
 			const currentUserId = data.session.user.id;
 			setUserId(currentUserId);
-			const resolvedName = resolveUserName(data.session.user);
+			const resolvedName = extractUserName(data.session.user, getStoredUsername());
 			if (resolvedName) applyUsername(resolvedName);
 
 			const route = parseRoute(window.location.pathname);
@@ -178,7 +173,7 @@ function App() {
 				setActiveTab('login');
 			} else if (event === 'SIGNED_IN' && userIdRef.current !== session.user.id) {
 				setUserId(session.user.id);
-				const resolvedName = resolveUserName(session.user);
+				const resolvedName = extractUserName(session.user, getStoredUsername());
 				if (resolvedName) applyUsername(resolvedName);
 			}
 		});

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { API_BASE_URL } from '../../services/sessionApi';
+import { extractUserName } from '../../services/authApi';
 import type { ChatSession } from '../../types/chat';
 
 export interface AccountSettingsPayload {
@@ -57,11 +58,11 @@ export function AuthCallback({ onLoginSuccess }: AuthCallbackProps) {
                     console.error('Failed to fetch account settings on callback:', settingsErr);
                 }
 
-                const resolvedUsername =
-                    accountSettings?.username ||
-                    session.user.user_metadata?.username ||
-                    session.user.user_metadata?.full_name ||
-                    session.user.email?.split('@')[0];
+                const resolvedUsername = extractUserName(
+                    session.user,
+                    session.user.email?.split('@')[0],
+                    accountSettings,
+                );
 
                 if (isMounted) {
                     onLoginSuccess(session.user.id, [], resolvedUsername, accountSettings);

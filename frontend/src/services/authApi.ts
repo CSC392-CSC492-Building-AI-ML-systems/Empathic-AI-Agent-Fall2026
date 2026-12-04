@@ -4,7 +4,7 @@ import type { AccountSettingsPayload } from '../components/views/AuthCallback';
 
 // constants used for auth endpoints and password rules
 export const API_BASE_URL = 'https://api.empathic-sam.ca';
-export const AUTH_CALLBACK_URL = '[https://www.empathic-sam.ca/auth/callback](https://www.empathic-sam.ca/auth/callback)';
+export const AUTH_CALLBACK_URL = 'https://www.empathic-sam.ca/auth/callback';
 export const MAX_PASSWORD_ATTEMPTS = 5;
 export const TYPING_DELAY_MS = 1000;
 
@@ -44,8 +44,28 @@ export function validSignupPassword(value: string): string | null {
 	return null;
 }
 
-export function extractUserName(user: User | null | undefined, fallbackName: string): string {
-	return user?.user_metadata?.name || user?.user_metadata?.full_name || fallbackName || 'User';
+export function extractUserName(
+    user: User | null | undefined,
+    fallbackName: string | null = null,
+    settings?: AccountSettingsPayload,
+): string {
+    const metadata = user?.user_metadata;
+    const candidates = [
+        settings?.username,
+        settings?.username,
+        metadata?.name,
+        metadata?.username,
+        metadata?.full_name,
+        fallbackName,
+    ];
+
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string') continue;
+        const name = candidate.trim();
+        if (name && name !== 'User') return name;
+    }
+
+    return 'User';
 }
 
 // pull saved settings from the backend once we have a session token
