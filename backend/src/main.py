@@ -1,66 +1,75 @@
+import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
-from src.database.connection import create_pool
-from src.database.dao.session_dao import ConversationDao
 from functools import lru_cache
-from fastapi import FastAPI, Depends, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 
-from .api import config
-from .api.routers import health, session
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .agent.worker import Worker
+from .api.config import Settings
+from .api.routers import account, health, session
+from .database.connection import create_pool
+from .database.dao.message_dao import MessageDao
+from .database.dao.session_dao import SessionDao
+from .database.dao.user_dao import UserDao
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool = create_pool()
-    app.state.pool = pool
+    queue = asyncio.Queue()
+    workers = []
     try:
-        app.state.dao = ConversationDao(pool)
+        await pool.open(wait=True)
+        app.state.pool = pool
+        app.state.user_dao = UserDao(pool)
+        app.state.message_dao = MessageDao(pool)
+        app.state.session_dao = SessionDao(pool, app.state.message_dao)
+        app.state.settings = Settings()
+        app.state.job_queue = queue
+
+        for _ in range(4):
+            workers.append(asyncio.create_task(Worker(app.state.job_queue).run()))
         yield
     finally:
-        pool.close()
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers)
 
-app = FastAPI(
-    lifespan=lifespan.
-    title="clarifai",
-    description="empathic ai"
-)
+        while not app.state.job_queue.empty():
+            job = await app.state.job_queue.get()
+            job.response_future.cancel()
+            app.state.job_queue.task_done()
 
-origins = [
-    "http://localhost",
-    "http://localhost:8080",
-]
+        await pool.close()
+
+
+app = FastAPI(lifespan=lifespan, title="SAM", description="empathic ai")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=get_settings().cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Chat-Closed"],
 )
 
 app.include_router(health.router)
 app.include_router(session.router)
+app.include_router(account.router)
 
-@lru_cache
-async def get_settings():
-    return config.Settings()
 
 @app.get("/")
-async def root(settings: Annotated[config.Settings, Depends(get_settings)]):
-    return { "name": settings.app_name}
-
-
-"""
-    EXAMPLE USAGE!!!
-
-    dao = request.app.state.dao
-
-    session_id = dao.create_session()
-    dao.add_message("USER", "Where should we go out to eat?", session_id)
-    dao.add_message("AGENT", "Where do you live", session_id, "CLARIFY")
-    
-    session = dao.get_conversation(session_id)
-    for message in session.messages:
-        # do stuff
-"""
+async def root(
+    settings: Annotated[Settings, Depends(get_settings)],
+    ):
+    """ Returns information on the program. """
+    return {"Name": settings.app_name,
+            "Description": settings.app_description}
