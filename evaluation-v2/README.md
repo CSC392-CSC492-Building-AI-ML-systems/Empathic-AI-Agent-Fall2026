@@ -22,9 +22,8 @@ Put these in the repository's `.env`:
 
 - `HF_TOKEN`, to call the two Hugging Face endpoints. Make sure both are
   running before you generate.
-- `PROVIDER` and `LLM_API_KEY`, for the grader model, like
-  `PROVIDER=openrouter`. `MODEL` isn't used here, since the grader model is
-  passed on the command line.
+- `JUDGE_API_KEY` and `JUDGE_MODEL`, for the OpenAI judge and clarification
+  labeller. Use an OpenAI model ID such as `gpt-6-luna`.
 
 ## Running an evaluation
 
@@ -52,8 +51,11 @@ writes `sam-graded.json`. Pick a grader that isn't one of the models being
 tested (it refuses if it is), and keep the same one for every run you compare.
 
 ```sh
-uv run python -m evaluation-v2 pregrade --run evaluation-v2/runs/blind --model <grader-model>
+uv run python -m evaluation-v2 pregrade --run evaluation-v2/runs/blind
 ```
+
+To restart an interrupted pregrade that used the previous provider setup,
+move `sam-pregrades.json` out of the run folder before running `pregrade`.
 
 **4. Check the grader by hand.** `sample` copies some rows from the blind
 scorecard into `sam-human.json` with the grades left blank. Fill them in
@@ -75,6 +77,20 @@ results to `sam-results.json`.
 
 ```sh
 uv run python -m evaluation-v2 score --run evaluation-v2/runs/blind
+```
+
+**6. Compare the models.** Print a side-by-side summary of saved results,
+including the change from baseline to tuned. This works with both suites and
+needs no API keys or model calls.
+
+```sh
+uv run python -m evaluation-v2 summary --run evaluation-v2/runs/blind
+```
+
+Use `--results` for a results file with a different name or location.
+
+```sh
+uv run python -m evaluation-v2 summary --results evaluation-v2/runs/blind-hf/sam-results-auto.json
 ```
 
 ## Grading by hand

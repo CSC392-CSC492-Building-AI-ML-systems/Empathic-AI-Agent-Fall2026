@@ -6,14 +6,18 @@ import math
 import sys
 from pathlib import Path
 
+from openai import AsyncOpenAI
+
 from evaluation.dataset_loader import DatasetError
-from evaluation.llm import LLMError, OpenAICompatibleClient
+from evaluation.llm import PROVIDER_URLS, LLMError
 from evaluation.test import DEFAULT_MAX_TOKENS, EndpointError
 
 from .agreement import agree, sample
 from .cases import prepare_cases, read_prompt
+from .judge_client import JudgeSettings, OpenAIJudgeClient
 from .pregrade import pregrade
-from .runner import generate
+from .reporting import print_summary
+from .runner import RESULTS, generate
 from .scoring import score
 
 
@@ -31,11 +35,19 @@ def add_inputs(command: argparse.ArgumentParser) -> None:
 
 
 async def run_pregrade(args) -> int:
-    async with OpenAICompatibleClient() as llm:
+    settings = JudgeSettings()
+    api_key = settings.judge_api_key.get_secret_value().strip()
+    model = settings.judge_model.strip()
+    if not api_key or not model:
+        raise LLMError("Set JUDGE_API_KEY and JUDGE_MODEL in the environment or .env")
+
+    async with AsyncOpenAI(
+        api_key=api_key, base_url=PROVIDER_URLS["openai"], timeout=60.0
+    ) as client:
         return await pregrade(
             args.run,
-            llm,
-            args.model,
+            OpenAIJudgeClient(client),
+            model,
             judge_prompt=args.judge_prompt,
             labeller_prompt=args.labeller_prompt,
             parallel=args.parallel,
@@ -85,9 +97,6 @@ def main() -> int:
         "pregrade", help="Fill in a blind scorecard with an LLM judge"
     )
     pregrading.add_argument("--run", type=Path, required=True)
-    pregrading.add_argument(
-        "--model", required=True, help="Grader model, never one being tested"
-    )
     pregrading.add_argument("--judge-prompt", default="v001")
     pregrading.add_argument("--labeller-prompt", default="v001")
     pregrading.add_argument("--parallel", type=int, default=4)
@@ -120,6 +129,18 @@ def main() -> int:
     scoring.add_argument(
         "--graded", type=Path, help="Override the run's sam-graded.json"
     )
+
+    summary = commands.add_parser(
+        "summary", help="Compare the models using saved evaluation results"
+    )
+    source = summary.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--run", type=Path, help="Run folder containing sam-results.json"
+    )
+    source.add_argument(
+        "--results", type=Path, help="Path to a saved results JSON file"
+    )
+
     args = parser.parse_args()
     try:
         if args.command == "validate":
@@ -154,6 +175,8 @@ def main() -> int:
             return sample(args.run, args.size, args.seed, args.output)
         if args.command == "agree":
             return agree(args.run, args.human)
+        if args.command == "summary":
+            return print_summary(args.results or args.run / RESULTS)
         return score(args.run, args.graded)
     except (
         OSError,

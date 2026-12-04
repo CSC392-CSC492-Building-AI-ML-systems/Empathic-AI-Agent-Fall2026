@@ -31,10 +31,10 @@ def test_clarification_suite_adds_rubric_cases_that_say_whether_to_ask() -> None
     by_id = {case.id: case for case in prepared}
     behaviors = {
         case["id"]: case["expected_behavior"]
-        for case in json.loads((cases.BLIND_CASE_DIR / "casesE.json").read_text())
+        for case in json.loads((cases.BLIND_CASE_DIR / "casesD.json").read_text())
     }
 
-    assert [path.name for path in sources] == ["cases.jsonl", "casesE.json"]
+    assert [path.name for path in sources] == ["cases.jsonl", "casesD.json"]
     for case_id, behavior in behaviors.items():
         if behavior == "answer_and_ask":
             assert case_id not in by_id

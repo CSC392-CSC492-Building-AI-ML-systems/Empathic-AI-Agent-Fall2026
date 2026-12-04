@@ -92,7 +92,12 @@ async def pregrade(
     judge = LLMJudge(llm, model, load_prompt(judge_prompt, name="judge"))
     labeller = LLMLabeller(llm, model, load_prompt(labeller_prompt, name="labeller"))
 
-    config = {"model": model, "judge": judge_prompt, "labeller": labeller_prompt}
+    config = {
+        "provider": "openai",
+        "model": model,
+        "judge": judge_prompt,
+        "labeller": labeller_prompt,
+    }
     path = run / PREGRADES
     state: dict = load(path) if path.exists() else {"config": config, "grades": {}}
     if state["config"] != config:
