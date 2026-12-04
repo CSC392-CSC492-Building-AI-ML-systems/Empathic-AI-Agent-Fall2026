@@ -6,11 +6,18 @@ import math
 import sys
 from pathlib import Path
 
+from openai import AsyncOpenAI
+
 from evaluation.dataset_loader import DatasetError
+from evaluation.llm import PROVIDER_URLS, LLMError
 from evaluation.test import DEFAULT_MAX_TOKENS, EndpointError
 
+from .agreement import agree, sample
 from .cases import prepare_cases, read_prompt
-from .runner import generate
+from .judge_client import JudgeSettings, OpenAIJudgeClient
+from .pregrade import pregrade
+from .reporting import print_summary
+from .runner import RESULTS, generate
 from .scoring import score
 
 
@@ -25,6 +32,27 @@ def add_inputs(command: argparse.ArgumentParser) -> None:
     command.add_argument(
         "--prompt-file", type=Path, help="Override SAM's system prompt"
     )
+
+
+async def run_pregrade(args) -> int:
+    settings = JudgeSettings()
+    api_key = settings.judge_api_key.get_secret_value().strip()
+    model = settings.judge_model.strip()
+    if not api_key or not model:
+        raise LLMError("Set JUDGE_API_KEY and JUDGE_MODEL in the environment or .env")
+
+    async with AsyncOpenAI(
+        api_key=api_key, base_url=PROVIDER_URLS["openai"], timeout=60.0
+    ) as client:
+        return await pregrade(
+            args.run,
+            OpenAIJudgeClient(client),
+            model,
+            judge_prompt=args.judge_prompt,
+            labeller_prompt=args.labeller_prompt,
+            parallel=args.parallel,
+            output=args.output,
+        )
 
 
 def main() -> int:
@@ -65,6 +93,35 @@ def main() -> int:
         "--manifest", type=Path, help="Archive a training manifest JSON file"
     )
 
+    pregrading = commands.add_parser(
+        "pregrade", help="Fill in a blind scorecard with an LLM judge"
+    )
+    pregrading.add_argument("--run", type=Path, required=True)
+    pregrading.add_argument("--judge-prompt", default="v001")
+    pregrading.add_argument("--labeller-prompt", default="v001")
+    pregrading.add_argument("--parallel", type=int, default=4)
+    pregrading.add_argument(
+        "--output", type=Path, help="Where to save grades, sam-graded.json by default"
+    )
+
+    sampling = commands.add_parser(
+        "sample", help="Copy blank rows from a blind scorecard for hand grading"
+    )
+    sampling.add_argument("--run", type=Path, required=True)
+    sampling.add_argument("--size", type=int, default=15, help="Rows to copy")
+    sampling.add_argument("--seed", type=int, default=0)
+    sampling.add_argument(
+        "--output", type=Path, help="Where to save them, sam-human.json by default"
+    )
+
+    agreeing = commands.add_parser(
+        "agree", help="Compare hand grades with the pregrades"
+    )
+    agreeing.add_argument("--run", type=Path, required=True)
+    agreeing.add_argument(
+        "--human", type=Path, help="Hand grades, sam-human.json by default"
+    )
+
     scoring = commands.add_parser(
         "score", help="Validate grades and summarize decoded pairs"
     )
@@ -72,6 +129,18 @@ def main() -> int:
     scoring.add_argument(
         "--graded", type=Path, help="Override the run's sam-graded.json"
     )
+
+    summary = commands.add_parser(
+        "summary", help="Compare the models using saved evaluation results"
+    )
+    source = summary.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--run", type=Path, help="Run folder containing sam-results.json"
+    )
+    source.add_argument(
+        "--results", type=Path, help="Path to a saved results JSON file"
+    )
+
     args = parser.parse_args()
     try:
         if args.command == "validate":
@@ -96,6 +165,18 @@ def main() -> int:
             if not 0 <= args.min_delta <= 6:
                 parser.error("min-delta must be between 0 and 6")
             return asyncio.run(generate(args))
+        if args.command == "pregrade":
+            if args.parallel < 1:
+                parser.error("parallel must be positive")
+            return asyncio.run(run_pregrade(args))
+        if args.command == "sample":
+            if args.size < 1:
+                parser.error("size must be positive")
+            return sample(args.run, args.size, args.seed, args.output)
+        if args.command == "agree":
+            return agree(args.run, args.human)
+        if args.command == "summary":
+            return print_summary(args.results or args.run / RESULTS)
         return score(args.run, args.graded)
     except (
         OSError,
@@ -104,6 +185,7 @@ def main() -> int:
         KeyError,
         EndpointError,
         DatasetError,
+        LLMError,
     ) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
