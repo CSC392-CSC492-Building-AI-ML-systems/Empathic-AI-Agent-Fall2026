@@ -44,8 +44,28 @@ export function validSignupPassword(value: string): string | null {
 	return null;
 }
 
-export function extractUserName(user: User | null | undefined, fallbackName: string): string {
-	return user?.user_metadata?.name || user?.user_metadata?.full_name || fallbackName || 'User';
+export function extractUserName(
+    user: User | null | undefined,
+    fallbackName: string | null = null,
+    settings?: AccountSettingsPayload,
+): string {
+    const metadata = user?.user_metadata;
+    const candidates = [
+        settings?.username,
+        settings?.username,
+        metadata?.name,
+        metadata?.username,
+        metadata?.full_name,
+        fallbackName,
+    ];
+
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string') continue;
+        const name = candidate.trim();
+        if (name && name !== 'User') return name;
+    }
+
+    return 'User';
 }
 
 // pull saved settings from the backend once we have a session token
